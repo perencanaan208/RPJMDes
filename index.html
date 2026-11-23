@@ -28,7 +28,18 @@ iframe{border:0;width:100%;height:100%;display:block}
   <h1>PERENCANAAN DESA BALEHARJO</h1>
   <div class="bar"><i></i></div>
 </div>
-<iframe id="app" src="https://script.google.com/macros/s/AKfycbz1tfOAf1w1Vgi4i_Wic4S9Rj4lclEe98F_IPurkJDenPMnIBv_QkrCQhOGPvuH95pl5g/exec" title="SIPENA BALEHARJO" allow="clipboard-write"></iframe>
+<iframe id="app" data-src="https://script.google.com/macros/s/AKfycbz1tfOAf1w1Vgi4i_Wic4S9Rj4lclEe98F_IPurkJDenPMnIBv_QkrCQhOGPvuH95pl5g/exec" title="SIPENA BALEHARJO" allow="clipboard-write"></iframe>
+<script>
+// Teruskan parameter link usulan Bayan (?usul=KODE) dari alamat Vercel ke aplikasi Apps Script di dalam iframe.
+(function(){
+  var f=document.getElementById("app"), u=f.getAttribute("data-src");
+  try{
+    var k=new URLSearchParams(location.search).get("usul");
+    if(k && /^[A-Za-z0-9_-]{4,40}$/.test(k)) u+=(u.indexOf("?")<0?"?":"&")+"usul="+encodeURIComponent(k);
+  }catch(e){}
+  f.src=u;
+})();
+</script>
 <script>
 // Sapaan sesuai jam di perangkat
 var h = new Date().getHours();
