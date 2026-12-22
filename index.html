@@ -97,7 +97,8 @@ var mt = setInterval(function () {
   setTimeout(function () { mel.textContent = msgs[mi]; mel.style.opacity = 1; }, 250);
 }, 1700);
 
-// Tutup layar sambutan setelah aplikasi termuat (minimal tampil 2,4 detik agar sapaan sempat terbaca)
+// Tutup layar sambutan HANYA setelah aplikasi benar-benar menampilkan halamannya.
+// Aplikasi (GAS) mengirim pesan "ready" ke halaman ini saat tampilan pertamanya muncul, jadi tidak ada layar putih kosong di antara sapaan dan aplikasi.
 var t0 = Date.now(), sp = document.getElementById("splash"), closed = false;
 function done() {
   if (closed) return; closed = true; clearInterval(mt);
@@ -107,8 +108,14 @@ function done() {
     setTimeout(function () { sp.style.display = "none"; }, 750);
   }, Math.max(350, 2400 - (Date.now() - t0)));
 }
-document.getElementById("app").addEventListener("load", done);
-setTimeout(done, 10000); // cadangan bila load tidak terpicu
+window.addEventListener("message", function (e) {
+  var ok = false;
+  try { ok = /(^|\.)(google|googleusercontent)\.com$/.test(new URL(e.origin).hostname); } catch (x) { }
+  if (ok && e.data && e.data.sipena === "ready") done();
+});
+// Cadangan bila pesan tidak datang (misalnya Index di GAS belum diperbarui): tutup 12 detik setelah halaman GAS terbuka, atau paling lama 25 detik
+document.getElementById("app").addEventListener("load", function () { setTimeout(done, 12000); });
+setTimeout(done, 25000);
 </script>
 </body>
 </html>
