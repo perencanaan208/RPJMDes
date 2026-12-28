@@ -218,15 +218,15 @@ dialog#dlg2[open]:has(.lgx){animation:lgIn .28s cubic-bezier(.2,.8,.2,1)}
 .lgx-go:hover{transform:translateY(-1px);box-shadow:0 10px 20px rgba(15,107,87,.34)}.lgx-go:disabled{opacity:.7;transform:none}
 .lgx-go svg{width:17px;height:17px;stroke:currentColor;fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
 .lgx-sk{border:0;background:none;color:var(--mu);font-size:13px;cursor:pointer;padding:4px;text-decoration:underline;text-underline-offset:3px}.lgx-sk:hover{color:var(--pr)}
-.akl{border:1px solid var(--ln);border-radius:14px;padding:12px;text-align:left}
+
 /* layar pendek (HP): dipadatkan agar tombol Masuk dan Batal terlihat tanpa scroll */
 @media (max-height:760px){.lgx-hd{padding:14px 20px 36px}.lgx-hd small{display:none}.lgx-hd h2{font-size:17px}.lgx-hd h2 b{font-size:20px}.lgx-lg{width:64px;height:64px;margin-top:-32px}.lgx-lg img{height:44px}.lgx-bd{padding:10px 20px 16px;gap:10px}.lgx-bd>p,.lgx-ft{display:none}.lgx-bd #lerr{min-height:0}.lgx-go{padding:11px}}
 /* layar sentuh: tanpa animasi dan blur agar posisi sentuh tombol tidak bergeser */
 @media (pointer:coarse){dialog#dlg2[open]:has(.lgx){animation:none}dialog#dlg2.lgd::backdrop{-webkit-backdrop-filter:none;backdrop-filter:none}.lgx-go{transition:none}.lgx-go:hover{transform:none}}
-.akl>small{font-size:11px;font-weight:700;letter-spacing:.06em;color:var(--mu)}.akl>div{display:flex;align-items:center;gap:6px;margin-top:6px}
-.akl button{border:0;background:none;color:var(--tx);cursor:pointer}.ak-p{flex:1;display:flex;align-items:center;gap:12px;padding:4px;text-align:left}
-.ak-p i{width:38px;height:38px;border-radius:50%;background:var(--pr);color:#fff;display:grid;place-items:center;font-style:normal;font-weight:700}.ak-p span{display:grid}.ak-p em{font-style:normal;color:var(--mu);letter-spacing:2px}.ak-x{font-size:22px;padding:6px 10px}
-.lgx-bd .ak-s{display:flex;align-items:center;gap:8px;font-weight:400;color:var(--mu)}.ak-s input{width:auto}
+
+
+
+
 .ak-b{display:grid;grid-template-columns:1fr 1.7fr;gap:12px}
 .lgx-ft{font-size:11.5px;color:var(--mu);border-top:1px solid var(--ln);padding-top:12px}
 @media (prefers-reduced-motion:reduce){dialog#dlg2[open]:has(.lgx){animation:none}}
@@ -242,7 +242,10 @@ main{padding-bottom:calc(var(--bh) + 28px + env(safe-area-inset-bottom,0px))}
 .bnav button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-width:84px;height:52px;padding:0 14px;border:0;border-radius:14px;background:none;color:var(--mu);font-size:12px;font-weight:600;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:background .15s,color .15s}
 .bnav button svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;transition:transform .25s}
 .bnav button.on{background:var(--acs);color:var(--pr)}
-.bnav #bmenu.on svg{transform:rotate(90deg)}
+.bnav #bmenu .x,.bnav #bmenu .xt{display:none}
+.bnav #bmenu.on{background:#d93a3a;color:#fff}
+.bnav #bmenu.on>:not(.x,.xt){display:none}
+.bnav #bmenu.on .x,.bnav #bmenu.on .xt{display:block}
 .side,.side.open{inset:auto 0 0 0;width:100%;max-height:78vh;height:auto;border-right:0;border-radius:22px 22px 0 0;padding-top:0;padding-bottom:calc(var(--bh) + env(safe-area-inset-bottom,0px));z-index:24}
 .side{transform:translateY(100%);visibility:hidden;transition:transform .32s cubic-bezier(.2,.8,.2,1),visibility 0s .32s;box-shadow:none}
 .side.open{transform:none;visibility:visible;transition:transform .32s cubic-bezier(.2,.8,.2,1),visibility 0s;box-shadow:0 -14px 40px rgba(0,0,0,.35)}
@@ -491,7 +494,7 @@ setTimeout(done, 15000);
 <main id="app"></main>
 <nav class="bnav" id="bnav" aria-label="Navigasi utama">
   <button type="button" id="bhome" onclick="go('home')"><svg viewBox="0 0 24 24"><path d="M3 11l9-8 9 8M5 10v10h5v-6h4v6h5V10"/></svg><span>Beranda</span></button>
-  <button type="button" id="bmenu" aria-expanded="false"><svg viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="7" height="7" rx="1.6"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.6"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.6"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.6"/></svg><span>Menu</span></button>
+  <button type="button" id="bmenu" aria-expanded="false"><svg class="x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg><svg viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="7" height="7" rx="1.6"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.6"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.6"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.6"/></svg><span>Menu</span><span class="xt">Tutup</span></button>
 </nav>
 <div id="toast" popover="manual"></div>
 <dialog id="dlg"></dialog>
@@ -901,23 +904,8 @@ function lgClick() { ADMIN ? lgMenu() : lgInOpen(); }
 document.addEventListener("click", e => { const m = $("#lgm"); if (m && !m.hidden && !e.target.closest(".lgw")) m.hidden = true; });
 document.addEventListener("keydown", e => { if (e.key === "Escape") lgMenu(false); });
 $("#dlg2").addEventListener("close", () => $("#dlg2").classList.remove("lgd"));
-/* Akun tersimpan: yang disimpan token login, bukan password. Otomatis tidak berlaku bila password diganti. */
-let LG_PILIH = null;
-const akunAmbil = () => { try { const a = JSON.parse(localStorage.getItem("sipena_akun") || "null"); return a && a.t ? a : null; } catch (e) { return null; } };
-const akunSimpan = a => { try { a ? localStorage.setItem("sipena_akun", JSON.stringify(a)) : localStorage.removeItem("sipena_akun"); } catch (e) { } };
-function akunTampil() {
-  const l = $("#akl"), a = akunAmbil(); if (!l) return;
-  l.hidden = !a;
-  if (!l.hidden) l.innerHTML = `<small>AKUN TERSIMPAN</small><div><button type="button" class="ak-p" onclick="akunPilih()"><i>A</i><span><b>admin</b><em>••••••••</em></span></button><button type="button" class="ak-x" title="Hapus akun tersimpan" aria-label="Hapus akun tersimpan" onclick="akunHapus()">×</button></div>`;
-}
-function akunPilih() {
-  LG_PILIH = akunAmbil(); if (!LG_PILIH) return;
-  if (document.activeElement) document.activeElement.blur();
-  $("#lpw").value = ""; $("#lsv").checked = true; doLogin();
-}
-function akunHapus() { akunSimpan(null); LG_PILIH = null; akunTampil(); toast("Akun tersimpan dihapus"); }
+try { localStorage.removeItem("sipena_akun"); } catch (e) { }   // bersihkan sisa akun tersimpan versi lama; simpan sandi diurus browser
 function lgInOpen() {
-  LG_PILIH = null;
   const lgo = ($(".top .lg") || {}).src || "";
   $("#dlg2").innerHTML = `<div class="fm lgx">
     <div class="lgx-hd"><small>Selamat Datang</small><h2>di Aplikasi<b>SIPENA BALEHARJO</b></h2></div>
@@ -926,40 +914,29 @@ function lgInOpen() {
       <p>Silakan login untuk mengakses fitur dan menu lainnya, termasuk menambah, mengubah, dan menghapus data.</p>
       
       
-      <div class="akl" id="akl" hidden></div>
-      <label>Password<span class="pw"><svg class="ki" viewBox="0 0 24 24"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg><input id="lpw" name="password" type="password" autocomplete="current-password" placeholder="Masukkan password" oninput="LG_PILIH=null"><button type="button" class="eye" id="eye" aria-label="Tampilkan password" onclick="pwToggle()">${IC_EYE}</button></span></label>
-      <label class="ak-s"><input type="checkbox" id="lsv" checked> Simpan akun di perangkat ini</label>
+      <label>Password<span class="pw"><svg class="ki" viewBox="0 0 24 24"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg><input id="lpw" name="password" type="password" autocomplete="current-password" placeholder="Masukkan password"><button type="button" class="eye" id="eye" aria-label="Tampilkan password" onclick="pwToggle()">${IC_EYE}</button></span></label>
       <div id="lerr" role="alert"></div>
       <div class="ak-b"><button type="button" class="btn g" onclick="$('#dlg2').close()">Batal</button><button type="submit" class="btn lgx-go" id="lgo">Masuk</button></div>
       <div class="lgx-ft">Pemerintah Desa Baleharjo &middot; Kec. Sukodono &middot; Kab. Sragen</div>
     </form></div>`;
-  $("#dlg2").classList.add("lgd"); $("#dlg2").showModal(); akunTampil();
-  if (!matchMedia("(pointer:coarse)").matches) setTimeout(() => { const i = $("#lpw"); if (i) i.focus(); }, 60);
+  $("#dlg2").classList.add("lgd"); $("#dlg2").showModal(); if (!matchMedia("(pointer:coarse)").matches) setTimeout(() => { const i = $("#lpw"); if (i) i.focus(); }, 60);
 }
 function pwToggle() {
   const i = $("#lpw"), show = i.type === "password";
   i.type = show ? "text" : "password"; $("#eye").innerHTML = show ? IC_EYEX : IC_EYE; $("#eye").setAttribute("aria-label", show ? "Sembunyikan password" : "Tampilkan password"); i.focus();
 }
 async function doLogin() {
-  const pw = $("#lpw").value, er = $("#lerr"), b = $("#lgo"), simpan = $("#lsv").checked;
+  const pw = $("#lpw").value, er = $("#lerr"), b = $("#lgo");
   if (b.disabled) return;
-  if (!pw && !LG_PILIH) { er.textContent = "Password wajib diisi"; return; }
+  if (!pw) { er.textContent = "Password wajib diisi"; return; }
   b.disabled = true; b.textContent = "Memeriksa\u2026"; er.textContent = "";
   try {
-    let tok = "";
-    if (pw) {
-      const r = await new Promise((ok, no) => GR.withSuccessHandler(ok).withFailureHandler(no).login(pw));
-      if (r && r.ok) tok = r.token; else { er.textContent = "Password salah"; $("#lpw").select(); }
-    } else {
-      const r = await new Promise((ok, no) => GR.withSuccessHandler(ok).withFailureHandler(no).getData(LG_PILIH.t));
-      if (r && r.admin) tok = LG_PILIH.t;
-      else { akunSimpan(null); LG_PILIH = null; akunTampil(); er.textContent = "Password sudah berubah, masukkan password baru"; }
-    }
-    if (tok) {
-      TOK = tok; ADMIN = true; try { sessionStorage.setItem("sipena_tok", TOK); } catch (e) { }
-      if (simpan) akunSimpan({ u: "admin", t: tok });
+    const r = await new Promise((ok, no) => GR.withSuccessHandler(ok).withFailureHandler(no).login(pw));
+    if (r && r.ok) {
+      TOK = r.token; ADMIN = true; try { sessionStorage.setItem("sipena_tok", TOK); } catch (e) { }
       $("#dlg2").close(); lgRefresh(); render(); toast("Login berhasil"); return;
     }
+    er.textContent = "Password salah"; $("#lpw").select();
   } catch (e) { er.textContent = "Gagal terhubung, coba lagi"; }
   b.disabled = false; b.textContent = "Masuk";
 }
