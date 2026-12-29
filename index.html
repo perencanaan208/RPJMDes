@@ -373,6 +373,16 @@ table.scr input[type=checkbox]{width:16px;height:16px;accent-color:var(--pr)}
 #smb i{display:block;height:4px;background:#e3a72f;transform-origin:left;animation:smbJalan 4s linear forwards}
 @keyframes smbMuncul{from{opacity:0;transform:scale(.85)}}@keyframes smbJalan{to{transform:scaleX(0)}}
 </style>
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" type="image/png" href="/icons/favicon.png">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="SIPENA">
+<style>
+#psg{position:fixed;left:12px;right:12px;bottom:calc(82px + env(safe-area-inset-bottom,0px));max-width:420px;margin:0 auto;z-index:40;display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:16px;background:var(--sf);color:var(--tx);border:1px solid var(--ln);box-shadow:0 12px 30px rgba(8,30,24,.25)}
+#psg[hidden]{display:none}#psg img{width:44px;height:44px}#psg span{flex:1;font-size:13px;line-height:1.35}#psg b{display:block;font-size:14px}#psg .x{border:0;background:none;color:var(--mu);font-size:22px;cursor:pointer;padding:4px 6px}
+@media print{#psg{display:none!important}}
+</style>
 </head>
 <body>
 <div id="spHost"></div>
@@ -6225,6 +6235,25 @@ async function opsUseAll(kat) {
     if (!d.querySelector(":scope > .fm") || d.querySelector(":scope > .xw")) return;
     d.insertAdjacentHTML("afterbegin", '<div class="xw no"><button type="button" aria-label="Tutup" title="Tutup" onclick="this.closest(\'dialog\').close()">&times;</button></div>');
   }).observe(d, { childList: true });
+})();
+</script>
+<div id="psg" class="no" hidden><img src="/icons/icon-192.png" alt=""><span><b>Pasang SIPENA</b><em id="psgt" style="font-style:normal">Buka langsung dari layar utama HP</em></span><button type="button" class="btn sm" id="psgb">Pasang</button><button type="button" class="x" id="psgx" aria-label="Tutup">&times;</button></div>
+<script>
+/* PWA: daftarkan service worker dan tawarkan pemasangan */
+(() => {
+  if ("serviceWorker" in navigator) addEventListener("load", () => navigator.serviceWorker.register("/sw.js").catch(() => { }));
+  const el = document.getElementById("psg"), tb = document.getElementById("psgb");
+  const terpasang = matchMedia("(display-mode: standalone)").matches || navigator.standalone;
+  const ios = /iphone|ipad|ipod/i.test(navigator.userAgent);
+  let janji = null, ditutup = false;
+  try { ditutup = sessionStorage.getItem("psg") === "1"; } catch (e) { }
+  // halaman usulan Bayan (?usul=) tidak ditawari, karena aplikasi terpasang selalu membuka beranda
+  const boleh = !terpasang && !ditutup && !/[?&]usul=/.test(location.search);
+  addEventListener("beforeinstallprompt", e => { e.preventDefault(); janji = e; if (boleh) el.hidden = false; });
+  if (ios && boleh) { el.hidden = false; tb.hidden = true; document.getElementById("psgt").textContent = "Di Safari: tombol Bagikan, lalu Tambahkan ke Layar Utama"; }
+  tb.onclick = async () => { if (!janji) return; janji.prompt(); await janji.userChoice; janji = null; el.hidden = true; };
+  document.getElementById("psgx").onclick = () => { el.hidden = true; try { sessionStorage.setItem("psg", "1"); } catch (e) { } };
+  addEventListener("appinstalled", () => { el.hidden = true; });
 })();
 </script>
 </body>
