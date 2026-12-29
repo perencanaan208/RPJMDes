@@ -31,11 +31,15 @@
   async function bertahap(isi) {
     let tok = ""; try { tok = sessionStorage.getItem("sipena_tok") || ""; } catch (e) { }
     const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 10), n = Math.ceil(isi.length / PECAH);
-    for (let i = 0; i < n; i++) {
-      maju(90 * i / n, 90 * (i + 1) / n, 2000);
+    let selesai = 0, lanjut = 1, salah = null;
+    const tampil = () => maju(90 * selesai / n, 90 * Math.min(n, selesai + 3) / n, 4000);
+    const kirimPotong = async i => {
       const j = await ulangi(JSON.stringify({ fn: "potongSimpan", args: [id, i, isi.slice(i * PECAH, (i + 1) * PECAH), tok] }), 4);
-      if (!j.ok) return j;
-    }
+      if (!j.ok) salah = j; else { selesai++; tampil(); }
+    };
+    tampil(); await kirimPotong(0);
+    await Promise.all([1, 2, 3].map(async () => { while (!salah && lanjut < n) await kirimPotong(lanjut++); }));
+    if (salah) return salah;
     maju(90, 99, 6000);
     return ulangi(JSON.stringify({ fn: "potongJalankan", args: [id, n, tok] }), 30);
   }
@@ -928,7 +932,7 @@ function bzStart(fn) {
   BZ.jobs.set(id, { teks, penuh: BZ.klik || !/^(saveConfig|rakSave)$/.test(fn) });
   if (!BZ.t) BZ.t = setInterval(bzDraw, 120);
   const selesai = () => { clearTimeout(batas); if (BZ.jobs.delete(id)) bzDraw(); };
-  const batas = setTimeout(selesai, 120000);   // jaga-jaga bila server tidak pernah menjawab
+  const batas = setTimeout(selesai, /Upload|ItemFile$/i.test(fn) ? 430000 : 120000);   // jaga-jaga bila server tidak pernah menjawab
   return selesai;
 }
 function bzDraw() {
@@ -943,7 +947,7 @@ function bzDraw() {
   let bar = el.querySelector("u");
   if (pc === null) { if (bar) bar.remove(); }
   else { if (!bar) { bar = document.createElement("u"); bar.innerHTML = "<s></s>"; el.firstChild.appendChild(bar); } bar.firstChild.style.width = pc + "%"; }
-  const teks = J[J.length - 1].teks + (pc === null ? "" : " " + pc + "%"), sp = el.querySelector("span"); if (sp.textContent !== teks) sp.textContent = teks;
+  const teks = (pc >= 90 ? "Menyimpan ke Drive\u2026" : J[J.length - 1].teks) + (pc === null ? "" : " " + pc + "%"), sp = el.querySelector("span"); if (sp.textContent !== teks) sp.textContent = teks;
   try { if (!el.matches(":popover-open")) el.showPopover(); } catch (e) { }
 }
 function mkRun(r, s, f) {
