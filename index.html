@@ -383,6 +383,18 @@ table.scr input[type=checkbox]{width:16px;height:16px;accent-color:var(--pr)}
 #psg[hidden]{display:none}#psg img{width:44px;height:44px}#psg span{flex:1;font-size:13px;line-height:1.35}#psg b{display:block;font-size:14px}#psg .x{border:0;background:none;color:var(--mu);font-size:22px;cursor:pointer;padding:4px 6px}
 @media print{#psg{display:none!important}}
 </style>
+<style>
+/* HP: tombol login berada di navigasi bawah (Beranda, Menu, Login) */
+.bnav .lgw .lgb{width:auto;min-width:84px;height:52px;padding:0 14px;border:0;border-radius:14px;background:none;color:var(--mu);display:flex;flex-direction:column;gap:2px;overflow:visible;animation:none}
+.bnav .lgw .lgb.lgin{color:var(--pr)}.bnav .lgb svg{width:23px;height:23px;animation:none}
+.bnav .lgb img{width:25px;height:25px;border-radius:50%}
+.bnav .lgb::after{content:"Akun"}.bnav .lgb.lgin::after{content:"Login"}
+.bnav .lgm{top:auto;bottom:62px}
+.bnav .lgm .btn{flex-direction:row;height:auto;font-size:14px;gap:8px}
+.bnav .lgm .btn.d svg{width:16px;height:16px}
+.bnav .lgm .btn.d{color:#fff;font-size:14px;min-height:40px}
+#psg{z-index:24}
+</style>
 </head>
 <body>
 <div id="spHost"></div>
@@ -6254,6 +6266,21 @@ async function opsUseAll(kat) {
   tb.onclick = async () => { if (!janji) return; janji.prompt(); await janji.userChoice; janji = null; el.hidden = true; };
   document.getElementById("psgx").onclick = () => { el.hidden = true; try { sessionStorage.setItem("psg", "1"); } catch (e) { } };
   addEventListener("appinstalled", () => { el.hidden = true; });
+})();
+</script>
+<script>
+/* pindahkan tombol login ke navigasi bawah bila navigasi bawah tampil (HP), kembalikan ke atas di layar lebar */
+(() => {
+  const w = document.querySelector(".lgw"), nav = document.getElementById("bnav");
+  if (!w || !nav) return;
+  const asal = w.parentNode, sesudah = w.nextSibling;
+  const atur = () => {
+    const hp = getComputedStyle(nav).display !== "none";
+    if (hp && w.parentNode !== nav) nav.appendChild(w);
+    else if (!hp && w.parentNode === nav) asal.insertBefore(w, sesudah);
+  };
+  document.getElementById("lgb").addEventListener("click", () => { if (w.parentNode === nav) closeSide(); });
+  addEventListener("resize", atur); atur();
 })();
 </script>
 </body>
