@@ -1397,7 +1397,7 @@ const dhCall = (fn, ...a) => new Promise((ok, no) => {
 });
 function dhLoad() {
   if (DH.busy) return; DH.busy = true; DH.err = "";
-  dhCall("dhList").then(r => { DH.rows = Array.isArray(r) ? r : []; DH.ok = true; }).catch(e => { DH.err = dhErr(e); }).finally(() => { DH.busy = false; if (view === "pend") render(); });
+  dhCall("dhList").then(r => { DH.rows = Array.isArray(r) ? r : []; DH.ok = true; }).catch(e => { DH.err = dhErr(e); }).finally(() => { DH.busy = false; if (view === "pend" || $("#dprev")) render(); });
 }
 const dhSpin = m => `<span style="display:inline-flex;align-items:center;gap:8px"><span class="sp0" style="width:16px;height:16px;border-width:2px"></span>${m}</span>`;
 function dhLine(src) {   // baris dasar hukum untuk satu sumber dana (judul + Lihat; admin bisa menghapus dan menambah)
@@ -2127,6 +2127,40 @@ function docNums() {
   const pn = sumP(d.pem.filter(x => String(x.rek).startsWith("6.1"))), pk = sumP(d.pem.filter(x => String(x.rek).startsWith("6.2")));
   return { d, pad: sm("4.1"), trf: sm("4.2"), lain: sm("4.3"), pn, pk, bid: Object.keys(BIDANG).sort().map(k => [k, sumP(d.bl.filter(x => x.kodekeg.slice(0, 2) === k))]) };
 }
+/* Dasar hukum pagu (PDF di Pendapatan Desa) ikut masuk "Mengingat" Perdes dan Perkades */
+const DH_RESMI = /^(undang|uu\b|peraturan|perpu|perpres|permen|pmk\b|kmk\b|keputusan|perda|perbup|pergub|instruksi)/i;
+function dhRapikan(t) {
+  let x = String(t || "").trim().replace(/[;.\s]+$/, "").replace(/(\d)_(?=\w)/g, "$1/").replace(/_(PK|MK)(?=[_\/])/g, "/$1").replace(/_/g, "/")
+    .replace(/^KMK\b/i, "Keputusan Menteri Keuangan").replace(/^PMK\b/i, "Peraturan Menteri Keuangan").replace(/\bttg\b/gi, "tentang");
+  if (x === x.toUpperCase()) x = x.toLowerCase().replace(/(^|[\s\/(-])([a-z\u00e0-\u00ff])/g, (m, a, b) => a + b.toUpperCase())
+    .replace(/\b(Tentang|Dan|Atau|Dalam|Untuk|Yang|Di|Ke|Dari|Pada|Atas)\b/g, (m, w, i) => i ? w.toLowerCase() : w).replace(/dan\/Atau/g, "dan/atau");
+  return x;
+}
+const dhTingkat = t => [/^(undang|uu\b)/i, /^(peraturan pemerintah|perpu)/i, /^(peraturan presiden|perpres|instruksi presiden)/i, /^(peraturan menteri|permen)/i, /^keputusan menteri/i, /gubernur|pergub/i, /bupati|perbup|perda|daerah/i].findIndex(r => r.test(t)) + 1 || 9;
+function dhDoc(kind) {
+  const d = docState(kind), pakai = d.dhPakai || {}, teks = d.dhTeks || {};
+  return DH.rows.filter(r => r.tahun === yr && r.versi === verA).map(r => {
+    const t = teks[r.id] !== undefined ? teks[r.id] : dhRapikan(r.judul);
+    return { id: r.id, sumber: r.sumber, teks: t, pakai: pakai[r.id] !== undefined ? !!pakai[r.id] : DH_RESMI.test(String(r.judul).trim()) };
+  });
+}
+function docMengingat(kind) {
+  if (!DH.ok && !DH.busy && !DH.err) dhLoad();
+  const L = docState(kind).mengingat.slice(), inti = t => docSub(t).toLowerCase().replace(/[^a-z0-9]/g, "");
+  const ada = new Set(L.map(inti)), baru = [];
+  dhDoc(kind).filter(x => x.pakai && x.teks.trim()).sort((a, b) => dhTingkat(a.teks) - dhTingkat(b.teks)).forEach(x => {
+    if (!ada.has(inti(x.teks))) { ada.add(inti(x.teks)); baru.push(x.teks.replace(/[;\s]+$/, "") + ";"); }
+  });
+  const i = L.findIndex(t => /^Peraturan Desa\b/i.test(t));   // peraturan desa tetap paling bawah
+  L.splice(i < 0 ? L.length : i, 0, ...baru);
+  return L;
+}
+function dhDocSet(kind, f, id, v) { const d = docState(kind); (d[f] = d[f] || {})[id] = v; docSave(kind); const p = $("#dprev"); if (p) p.innerHTML = docBody(kind); }
+function dhDocForm(kind) {
+  const L = dhDoc(kind);
+  if (!L.length) return `<small class="mu">Belum ada dasar hukum pagu yang diunggah untuk rancangan ini (menu Pendapatan Desa).</small>`;
+  return `<b style="font-size:13px">Dasar hukum pagu yang diunggah (centang yang dipakai)</b>` + L.map(x => `<div style="display:flex;gap:8px;align-items:flex-start"><input type="checkbox" style="width:auto;margin-top:12px" ${x.pakai ? "checked" : ""} onchange="dhDocSet('${kind}','dhPakai','${x.id}',this.checked)"><small class="mu" style="width:34px;margin-top:11px">${esc(x.sumber)}</small><textarea rows="2" style="flex:1" oninput="dhDocSet('${kind}','dhTeks','${x.id}',this.value)">${esc(x.teks)}</textarea></div>`).join("");
+}
 function docBody(kind) {
   const d = docState(kind), n = docNums(), dn = DESA.desa, perdes = kind === "rdes", D = n.d;
   const dots = v => v ? esc(v) : ".........", tahunP = d.tahun || String(yr - 1);
@@ -2134,7 +2168,7 @@ function docBody(kind) {
   let h = (CFG.garuda ? `<div style="text-align:center;margin:0 0 10px"><img src="${CFG.garuda}" alt="Garuda Pancasila" style="height:92px;width:auto"></div>` : `<div class="no" style="text-align:center;margin:0 0 10px;padding:14px;border:1px dashed #999;color:#666;font-size:12px">Gambar Garuda belum diunggah (kotak ini tidak ikut tercetak). Gunakan tombol "Unggah gambar Garuda" di atas.</div>`)
     + `<div style="text-align:center;font-weight:700;line-height:1.5"><div>KEPALA DESA ${dn}</div><div>KECAMATAN ${String(DESA.kec).toUpperCase()}</div><div>KABUPATEN ${String(DESA.kab).toUpperCase()}</div><div style="margin-top:8px">${jenis} ${dn}</div><div>NOMOR ${dots(d.nomor)} TAHUN ${esc(tahunP)}</div><div>TENTANG</div><div>${tentang} ${dn}</div><div>TAHUN ANGGARAN ${yr}</div><div style="margin-top:8px">DENGAN RAHMAT TUHAN YANG MAHA ESA</div><div>KEPALA DESA ${dn}</div></div>`;
   h += docBlk("Menimbang", docItems(d.menimbang, i => d.menimbang.length > 1 ? String.fromCharCode(97 + i) + "." : ""));
-  h += docBlk("Mengingat", docItems(d.mengingat, i => (i + 1) + "."));
+  h += docBlk("Mengingat", docItems(docMengingat(kind), i => (i + 1) + "."));
   if (perdes) h += `<div style="text-align:center;font-weight:700;margin-top:10px;line-height:1.5"><div>Dengan Kesepakatan Bersama</div><div>BADAN PERMUSYAWARATAN DESA ${dn}</div><div>Dan</div><div>KEPALA DESA ${dn}</div></div>`;
   h += `<div style="text-align:center;font-weight:700;margin-top:10px">MEMUTUSKAN</div>`;
   h += docBlk("Menetapkan", `<b>${jenis} TENTANG ${tentang} ${dn} TAHUN ANGGARAN ${yr}</b>`);
@@ -2202,7 +2236,7 @@ function docView(kind) {
   ${docDet(kind, "nomor", "Nomor, tanggal, dan lembaran", `<div class="g2">${docIn1(kind, "nomor", "Nomor " + nm, d.nomor, "Kosongkan jika belum ada nomor")}${docIn1(kind, "tahun", "Tahun penetapan", d.tahun, "Otomatis " + (yr - 1))}</div>
   <div class="g2">${docIn1(kind, "tempat", "Ditetapkan di", d.tempat)}${docIn1(kind, "tgl", "Pada tanggal", d.tgl, "Kosongkan jika belum ditetapkan")}${docIn1(kind, "diund", "Diundangkan di", d.diund)}${docIn1(kind, "diundTgl", "Pada tanggal (diundangkan)", d.diundTgl, "Kosongkan jika belum diundangkan")}${perdes ? docIn1(kind, "reg", "Lembaran Desa Nomor", d.reg) : docIn1(kind, "regTh", "Berita Desa Tahun", d.regTh) + docIn1(kind, "reg", "Berita Desa Nomor", d.reg)}</div>`)}
   ${docDet(kind, "menimbang", "Menimbang", docList(kind, "menimbang", "", i => String.fromCharCode(97 + i) + ".", "Tambah pertimbangan"))}
-  ${docDet(kind, "mengingat", "Mengingat (dasar hukum)", docList(kind, "mengingat", "", i => (i + 1) + ".", "Tambah dasar hukum"))}
+  ${docDet(kind, "mengingat", "Mengingat (dasar hukum)", docList(kind, "mengingat", "", i => (i + 1) + ".", "Tambah dasar hukum") + dhDocForm(kind))}
   ${docDet(kind, "pasal", perdes ? "Pasal dan penutup" : "Pasal 2 dan seterusnya", docList(kind, "pasal", "", i => "Ps " + (i + 2), "Tambah pasal") + (perdes ? `<label style="display:grid;gap:4px;font-size:13px;color:var(--mu)">Kalimat penutup sebelum penetapan${docTa(kind, "penutup", -1, d.penutup, 2)}</label>` : ""))}
   <div style="margin-top:8px"><button type="button" class="btn g sm" onclick="docReset('${kind}')">Kembalikan ke isi awal</button></div></div>`;
   return `<div class="tools no">${yearSel()}<button class="btn g" onclick="cetak()">Cetak / Simpan PDF</button>${gar}<span class="sp"></span>${ad ? '<b id="dst" class="mu" style="font-size:13px;font-weight:400"></b>' : ""}</div>${ad ? ed : ""}<div id="dprev" class="docp">${docBody(kind)}</div>`;
