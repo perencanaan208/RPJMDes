@@ -1463,7 +1463,7 @@ function rinci(pre) {
   if (h) h += pre === "4" ? `<tr class="sm"><td colspan="5" class="n">JUMLAH PENDAPATAN</td><td class="n">${num(tot0)}</td><td class="no"></td></tr>` : `<tr class="sm"><td colspan="5" class="n">PEMBIAYAAN NETTO</td><td class="n">${num(S("6.1") - S("6.2"))}</td><td class="no"></td></tr>`;
   const th = `<tr><th rowspan="2">KODE</th><th rowspan="2">URAIAN</th><th rowspan="2">SUMBER DANA</th><th colspan="3">ANGGARAN</th><th rowspan="2" class="no"></th></tr><tr><th>VOLUME</th><th>HARGA SATUAN</th><th>JUMLAH</th></tr>`;
   const nm = pre === "4" ? "pendapatan" : "pembiayaan";
-  return `<div class="tools no">${yearSel()}<button class="btn" onclick="pEdit()">+ Tambah ${nm}</button><button class="btn g" onclick="cetak()">Cetak / Simpan PDF</button><span class="sp"></span>${pre === "4" && ADMIN && DH.err ? `<small style="color:var(--dn)">Dasar hukum: ${esc(DH.err)}</small>` : ""}<small class="mu">Jenis APBDes: Rancangan APBDes</small></div>
+  return `<div class="tools no">${yearSel()}<button class="btn" onclick="pEdit()">+ Tambah ${nm}</button><button class="btn g" onclick="cetak()">Cetak / Simpan PDF</button><button class="btn g" onclick="cetakCover(view)">Cetak Cover</button><span class="sp"></span>${pre === "4" && ADMIN && DH.err ? `<small style="color:var(--dn)">Dasar hukum: ${esc(DH.err)}</small>` : ""}<small class="mu">Jenis APBDes: Rancangan APBDes</small></div>
   <div class="tw"><table class="rt rp"><thead>${th}</thead><tbody>${h || `<tr><td colspan="7" class="empty">Belum ada data ${nm} desa tahun ini. Klik "+ Tambah ${nm}".</td></tr>`}</tbody></table></div>`;
 }
 function pEdit(id) {
@@ -1791,15 +1791,21 @@ const arow = (kode, ur, amt, cls, ket, pad) => cls === "jk"
 const asum = (ur, amt) => `<tr class="sm"><td></td><td class="n">${ur}</td><td class="n">${amt}</td><td></td></tr>`;
 const apbHead = () => `<div class="pinf" style="margin:0 0 10px;font-size:13px;line-height:1.5">Sumber dana : ${fsrc ? esc(fsrc + " " + SB6.find(x => x[0] === fsrc)[1]) : "Semua sumber dana"}<br>Jenis APBDes : ${verJenis()}</div>`;
 /* Cover ringkasan APBDes: satu halaman A4 per sumber dana (mengikuti pilihan sumber dana) */
-function cetakCover() {
+function cetakCover(jenis) {
   if (!ADMIN) return toast("Login diperlukan");
   const w = window.open("", "_blank");
   if (!w) return toast("Izinkan pop-up agar PDF bisa dibuka di tab baru");
-  const logo = $(".top .lg") ? $(".top .lg").src : "", L = SB6.filter(x => !fsrc || x[0] === fsrc), j = `Cover Ringkasan APBDes ${yr}`;
-  const hal = L.map(([k, n]) => `<section class="cv"><div class="in">
-    <div class="atas"><img src="${logo}" alt=""><h3>PEMERINTAH KABUPATEN ${DESA.kab}<br>KECAMATAN ${DESA.kec}</h3><h2>DESA ${DESA.desa}</h2><hr></div>
-    <div class="tengah"><h1>RINGKASAN APBDes</h1><h1>TAHUN ${yr}</h1><div class="per">PER SUMBER DANA</div><div class="kotak"><b>${esc(String(n).toUpperCase())}</b><span>( ${esc(k)} )</span></div></div>
-    <div class="bawah">DESA ${DESA.desa} KECAMATAN ${DESA.kec}<br>KABUPATEN ${DESA.kab}<br>TAHUN ${yr}</div></div></section>`).join("");
+  const logo = $(".top .lg") ? $(".top .lg").src : "", dn = DESA.desa;
+  // isi bagian tengah: peraturan, pendapatan, pembiayaan, proporsi, atau ringkasan per sumber dana
+  const atur = k => { const d = docState(k), perdes = k === "rdes"; return `<h1 class="sdg">${perdes ? "PERATURAN DESA" : "PERATURAN KEPALA DESA"}<br>${dn}</h1><div class="nom">NOMOR ${d.nomor ? esc(d.nomor) : "........."} TAHUN ${esc(d.tahun || String(yr - 1))}</div><div class="per">TENTANG</div><h1 class="sdg">${perdes ? "" : "PENJABARAN "}ANGGARAN PENDAPATAN DAN BELANJA DESA<br>TAHUN ANGGARAN ${yr}</h1>`; };
+  const judul = t => `<h1>${t}</h1><h1>TAHUN ANGGARAN ${yr}</h1><div class="per">${esc(String(verName(verA)).toUpperCase())}</div>`;
+  const SATU = { rdes: ["Cover Peraturan Desa", () => atur("rdes")], rkd: ["Cover Peraturan Kepala Desa", () => atur("rkd")], pend: ["Cover Pendapatan Desa", () => judul("PENDAPATAN DESA")], pemb: ["Cover Pembiayaan Desa", () => judul("PEMBIAYAAN DESA")], prop: ["Cover Proporsi Belanja", () => judul("PROPORSI BELANJA DESA")] }[jenis];
+  const L = SATU ? [SATU[1]()] : SB6.filter(x => !fsrc || x[0] === fsrc).map(([k, n]) => `<h1>RINGKASAN APBDes</h1><h1>TAHUN ${yr}</h1><div class="per">PER SUMBER DANA</div><div class="kotak"><b>${esc(String(n).toUpperCase())}</b><span>( ${esc(k)} )</span></div>`);
+  const j = `${SATU ? SATU[0] : "Cover Ringkasan APBDes"} ${yr}`;
+  const hal = L.map(isi => `<section class="cv"><div class="in">
+    <div class="atas"><img src="${logo}" alt=""><h3>PEMERINTAH KABUPATEN ${DESA.kab}<br>KECAMATAN ${DESA.kec}</h3><h2>DESA ${dn}</h2><hr></div>
+    <div class="tengah">${isi}</div>
+    <div class="bawah">DESA ${dn} KECAMATAN ${DESA.kec}<br>KABUPATEN ${DESA.kab}<br>TAHUN ${yr}</div></div></section>`).join("");
   w.document.open();
   w.document.write(`\x3c!DOCTYPE html>\x3chtml lang="id">\x3chead><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${j}</title>\x3cstyle>
 @page{size:A4 portrait;margin:0}*{box-sizing:border-box;-webkit-print-color-adjust:exact;print-color-adjust:exact}body{margin:0;background:#6b7177;font-family:"Bookman Old Style",Bookman,Georgia,serif;color:#000}
@@ -1807,7 +1813,7 @@ function cetakCover() {
 .cv{width:210mm;height:296mm;margin:16px auto;background:#fff;padding:12mm;overflow:hidden;break-after:page}.cv:last-child{break-after:auto}
 .in{height:100%;border:5px double #000;outline:1px solid #000;outline-offset:5px;padding:16mm 12mm;display:flex;flex-direction:column;align-items:center;text-align:center}
 .atas{width:100%}.atas img{height:30mm}.atas h3{margin:5mm 0 1mm;font-size:15pt;line-height:1.45}.atas h2{margin:0;font-size:22pt}.atas hr{border:0;border-top:3px solid #000;border-bottom:1px solid #000;height:5px;margin:6mm 0 0}
-.tengah{flex:1;width:100%;display:flex;flex-direction:column;justify-content:center;align-items:center}.tengah h1{margin:0;font-size:27pt;line-height:1.35}.per{margin:14mm 0 5mm;font-size:16pt;letter-spacing:2px}
+.tengah{flex:1;width:100%;display:flex;flex-direction:column;justify-content:center;align-items:center}.tengah h1{margin:0;font-size:27pt;line-height:1.35}.tengah h1.sdg{font-size:21pt;line-height:1.45}.nom{margin-top:6mm;font-size:15pt;font-weight:700}.per{margin:14mm 0 5mm;font-size:16pt;letter-spacing:2px}
 .kotak{width:100%;border:2px solid #000;padding:8mm 6mm}.kotak b{display:block;font-size:21pt;line-height:1.35}.kotak span{display:block;margin-top:3mm;font-size:15pt}
 .bawah{font-size:13pt;font-weight:700;line-height:1.55}
 @media screen and (max-width:830px){.cv{zoom:.45}}
@@ -1978,7 +1984,7 @@ function saveTP(v) {
 }
 function prop() {
   const d = apbData(true), bl = d.bl;
-  const tools = `<div class="tools no">${yearSel()}<button class="btn g" onclick="cetak()">Cetak / Simpan PDF</button><span class="sp"></span><small class="mu">Terisi otomatis dari Belanja Desa (semua sumber dana)</small></div>`;
+  const tools = `<div class="tools no">${yearSel()}<button class="btn g" onclick="cetak()">Cetak / Simpan PDF</button><button class="btn g" onclick="cetakCover(view)">Cetak Cover</button><span class="sp"></span><small class="mu">Terisi otomatis dari Belanja Desa (semua sumber dana)</small></div>`;
   if (!bl.length) return tools + apbEmpty;
   const J = [["5.1", "Belanja Pegawai"], ["5.2", "Belanja Barang dan Jasa"], ["5.3", "Belanja Modal"], ["5.4", "Belanja Tidak Terduga"]];
   let T = 0, O = 0, rows = "";
@@ -2264,7 +2270,7 @@ function docView(kind) {
   ${docDet(kind, "mengingat", "Mengingat (dasar hukum)", docList(kind, "mengingat", "", i => (i + 1) + ".", "Tambah dasar hukum") + dhDocForm(kind))}
   ${docDet(kind, "pasal", perdes ? "Pasal dan penutup" : "Pasal 2 dan seterusnya", docList(kind, "pasal", "", i => "Ps " + (i + 2), "Tambah pasal") + (perdes ? `<label style="display:grid;gap:4px;font-size:13px;color:var(--mu)">Kalimat penutup sebelum penetapan${docTa(kind, "penutup", -1, d.penutup, 2)}</label>` : ""))}
   <div style="margin-top:8px"><button type="button" class="btn g sm" onclick="docReset('${kind}')">Kembalikan ke isi awal</button></div></div>`;
-  return `<div class="tools no">${yearSel()}<button class="btn g" onclick="cetak()">Cetak / Simpan PDF</button>${gar}<span class="sp"></span>${ad ? '<b id="dst" class="mu" style="font-size:13px;font-weight:400"></b>' : ""}</div>${ad ? ed : ""}<div id="dprev" class="docp">${docBody(kind)}</div>`;
+  return `<div class="tools no">${yearSel()}<button class="btn g" onclick="cetak()">Cetak / Simpan PDF</button><button class="btn g" onclick="cetakCover(view)">Cetak Cover</button>${gar}<span class="sp"></span>${ad ? '<b id="dst" class="mu" style="font-size:13px;font-weight:400"></b>' : ""}</div>${ad ? ed : ""}<div id="dprev" class="docp">${docBody(kind)}</div>`;
 }
 function rekAllowed(k) {
   const n = KN[k] || "";
