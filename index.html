@@ -7,14 +7,36 @@
 (() => {
   const API = "https://script.google.com/macros/s/AKfycbz1tfOAf1w1Vgi4i_Wic4S9Rj4lclEe98F_IPurkJDenPMnIBv_QkrCQhOGPvuH95pl5g/exec";
   const FN = new Set(["login", "gantiPassword", "getData", "saveRow", "deleteRow", "saveConfig", "saveRows", "savePend", "deletePend", "saveBel", "deleteBel", "pindahTahunAPBDes", "saveVM", "deleteVM", "buatVersi", "salinUlangVersi", "hapusVersi", "usulInfo", "usulKirim", "usulSaya", "usulList", "usulSetStatus", "usulDusunList", "usulDusunSave", "scanList", "scanFolderSave", "scanFolderDelete", "scanMove", "scanItemSave", "scanItemFile", "scanItemFileDel", "scanItemDelete", "dhList", "dhUpload", "dhDelete", "dhDeleteVersi", "bpjsList", "bpjsSave", "bpjsDelete", "siltapList", "siltapSave", "siltapDelete", "rakList", "rakSave", "opsList", "opsSave", "opsDelete"]);
+  const BESAR = 700000, PECAH = 600000;
+  const jeda = ms => new Promise(r => setTimeout(r, ms));
+  const kirim = body => fetch(API, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body })
+    .then(r => r.json().catch(() => { throw new Error("Server belum siap. Pasang Code.gs terbaru lalu Deploy versi baru."); }),
+      () => { throw new Error("Koneksi ke server terputus. Periksa internet lalu coba lagi."); });
+  const ulangi = async (body, kali) => {
+    for (let i = 1; ; i++) {
+      try { const j = await kirim(body); if (!j.sibuk || i >= kali) return j; }
+      catch (e) { if (i >= kali) throw e; }
+      await jeda(Math.min(2000 * i, 10000));
+    }
+  };
+  // upload besar: kirim per potongan, lalu minta server menggabungkan
+  async function bertahap(isi) {
+    let tok = ""; try { tok = sessionStorage.getItem("sipena_tok") || ""; } catch (e) { }
+    const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 10), n = Math.ceil(isi.length / PECAH);
+    for (let i = 0; i < n; i++) {
+      const j = await ulangi(JSON.stringify({ fn: "potongSimpan", args: [id, i, isi.slice(i * PECAH, (i + 1) * PECAH), tok] }), 4);
+      if (!j.ok) return j;
+    }
+    return ulangi(JSON.stringify({ fn: "potongJalankan", args: [id, n, tok] }), 30);
+  }
   const run = (ok, gagal, obj) => new Proxy({}, { get(_, k) {
     if (k === "withSuccessHandler") return h => run(h, gagal, obj);
     if (k === "withFailureHandler") return h => run(ok, h, obj);
     if (k === "withUserObject") return o => run(ok, gagal, o);
     if (!FN.has(k)) return undefined;
     return (...args) => {   // text/plain: permintaan sederhana, tanpa preflight CORS
-      fetch(API, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify({ fn: k, args }) })
-        .then(r => r.json().catch(() => { throw new Error("Server belum siap. Pasang Code.gs terbaru lalu Deploy versi baru."); }))
+      const isi = JSON.stringify({ fn: k, args });
+      (isi.length > BESAR ? bertahap(isi) : kirim(isi))
         .then(j => { if (!j.ok) throw new Error(j.error); return j.data; })
         .then(d => { if (ok) ok(d, obj); }, e => { if (gagal) gagal(e, obj); else console.error(e); });
     };
@@ -1392,7 +1414,7 @@ const dhUrl = u => /^https:\x2f\x2fdrive\.google\.com\x2f/.test(u || "") ? u : "
 const dhOf = src => DH.rows.filter(r => r.tahun === yr && r.versi === verA && r.sumber === src);
 const dhErr = e => /is not a function|not defined/i.test(String((e && e.message) || e)) ? "Server belum mendukung dasar hukum. Pasang Code.gs versi terbaru, lalu Deploy > Kelola deployment > Versi baru." : String((e && e.message) || e).replace(/^Error:\s*/, "").slice(0, 140);
 const dhCall = (fn, ...a) => new Promise((ok, no) => {
-  const t = setTimeout(() => { const e = new Error("Server tidak merespons"); e.timeout = true; no(e); }, fn === "dhUpload" ? 240000 : 60000);
+  const t = setTimeout(() => { const e = new Error("Server tidak merespons"); e.timeout = true; no(e); }, /Upload|ItemFile$/i.test(fn) ? 420000 : 60000);
   GR.withSuccessHandler(r => { clearTimeout(t); ok(r); }).withFailureHandler(e => { clearTimeout(t); no(e); })[fn](...a);
 });
 function dhLoad() {
