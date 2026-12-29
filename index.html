@@ -7,7 +7,15 @@
 (() => {
   const API = "https://script.google.com/macros/s/AKfycbz1tfOAf1w1Vgi4i_Wic4S9Rj4lclEe98F_IPurkJDenPMnIBv_QkrCQhOGPvuH95pl5g/exec";
   const FN = new Set(["login", "gantiPassword", "getData", "saveRow", "deleteRow", "saveConfig", "saveRows", "savePend", "deletePend", "saveBel", "deleteBel", "pindahTahunAPBDes", "saveVM", "deleteVM", "buatVersi", "salinUlangVersi", "hapusVersi", "usulInfo", "usulKirim", "usulSaya", "usulList", "usulSetStatus", "usulDusunList", "usulDusunSave", "scanList", "scanFolderSave", "scanFolderDelete", "scanMove", "scanItemSave", "scanItemFile", "scanItemFileDel", "scanItemDelete", "dhList", "dhUpload", "dhDelete", "dhDeleteVersi", "bpjsList", "bpjsSave", "bpjsDelete", "siltapList", "siltapSave", "siltapDelete", "rakList", "rakSave", "opsList", "opsSave", "opsDelete"]);
-  const BESAR = 700000, PECAH = 600000;
+  const BESAR = 700000, PECAH = 400000;
+  // persentase upload: naik tiap potongan selesai, di antaranya bergerak halus sebagai perkiraan
+  let jalan = 0;
+  const maju = (dari, sampai, lama) => {
+    clearInterval(jalan); const mulai = Date.now();
+    const atur = () => { window.__persen = Math.floor(dari + (sampai - dari) * (1 - Math.exp(-(Date.now() - mulai) / lama))); };
+    atur(); jalan = setInterval(atur, 150);
+  };
+  const tuntas = () => { clearInterval(jalan); window.__persen = null; };
   const jeda = ms => new Promise(r => setTimeout(r, ms));
   const kirim = body => fetch(API, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body })
     .then(r => r.json().catch(() => { throw new Error("Server belum siap. Pasang Code.gs terbaru lalu Deploy versi baru."); }),
@@ -24,9 +32,11 @@
     let tok = ""; try { tok = sessionStorage.getItem("sipena_tok") || ""; } catch (e) { }
     const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 10), n = Math.ceil(isi.length / PECAH);
     for (let i = 0; i < n; i++) {
+      maju(90 * i / n, 90 * (i + 1) / n, 2000);
       const j = await ulangi(JSON.stringify({ fn: "potongSimpan", args: [id, i, isi.slice(i * PECAH, (i + 1) * PECAH), tok] }), 4);
       if (!j.ok) return j;
     }
+    maju(90, 99, 6000);
     return ulangi(JSON.stringify({ fn: "potongJalankan", args: [id, n, tok] }), 30);
   }
   const run = (ok, gagal, obj) => new Proxy({}, { get(_, k) {
@@ -36,7 +46,10 @@
     if (!FN.has(k)) return undefined;
     return (...args) => {   // text/plain: permintaan sederhana, tanpa preflight CORS
       const isi = JSON.stringify({ fn: k, args });
+      const unggah = /Upload|ItemFile$/i.test(k);
+      if (unggah && isi.length <= BESAR) maju(0, 99, 5000);
       (isi.length > BESAR ? bertahap(isi) : kirim(isi))
+        .finally(tuntas)
         .then(j => { if (!j.ok) throw new Error(j.error); return j.data; })
         .then(d => { if (ok) ok(d, obj); }, e => { if (gagal) gagal(e, obj); else console.error(e); });
     };
@@ -381,6 +394,9 @@ table.scr input[type=checkbox]{width:16px;height:16px;accent-color:var(--pr)}
 #bz.kecil>div{padding:10px 16px;font-size:13px}
 #bz i{display:block;width:44px;height:44px;border:4px solid var(--ln);border-top-color:var(--pr);border-radius:50%;animation:bzPutar .8s linear infinite}
 #bz.kecil i{width:18px;height:18px;border-width:3px}
+#bz u{display:block;width:180px;height:8px;border-radius:99px;background:var(--ln);overflow:hidden;text-decoration:none}
+#bz u s{display:block;height:100%;background:var(--pr);text-decoration:none;transition:width .15s}
+#bz.kecil u{width:80px}
 @keyframes bzPutar{to{transform:rotate(360deg)}}
 </style>
 <style>#dlg2 .btn:disabled{background:#cfd4d2;border-color:#cfd4d2;color:#5f6b68;opacity:1;cursor:not-allowed;transform:none}</style>
@@ -923,7 +939,11 @@ function bzDraw() {
   const host = [...document.querySelectorAll("dialog:modal")].pop() || document.body;   // tetap tampil di atas modal
   if (el.parentNode !== host) host.appendChild(el);
   if (el.className !== cls) el.className = cls;
-  const teks = J[J.length - 1].teks, sp = el.querySelector("span"); if (sp.textContent !== teks) sp.textContent = teks;
+  const pc = typeof window.__persen === "number" ? window.__persen : null;
+  let bar = el.querySelector("u");
+  if (pc === null) { if (bar) bar.remove(); }
+  else { if (!bar) { bar = document.createElement("u"); bar.innerHTML = "<s></s>"; el.firstChild.appendChild(bar); } bar.firstChild.style.width = pc + "%"; }
+  const teks = J[J.length - 1].teks + (pc === null ? "" : " " + pc + "%"), sp = el.querySelector("span"); if (sp.textContent !== teks) sp.textContent = teks;
   try { if (!el.matches(":popover-open")) el.showPopover(); } catch (e) { }
 }
 function mkRun(r, s, f) {
