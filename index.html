@@ -1790,7 +1790,32 @@ const arow = (kode, ur, amt, cls, ket, pad) => cls === "jk"
   : `<tr class="${cls || ""}"><td>${kode}</td><td${pad ? ` style="padding-left:${pad}px"` : ""}>${ur}</td><td class="n">${amt}</td><td>${ket || ""}</td></tr>`;
 const asum = (ur, amt) => `<tr class="sm"><td></td><td class="n">${ur}</td><td class="n">${amt}</td><td></td></tr>`;
 const apbHead = () => `<div class="pinf" style="margin:0 0 10px;font-size:13px;line-height:1.5">Sumber dana : ${fsrc ? esc(fsrc + " " + SB6.find(x => x[0] === fsrc)[1]) : "Semua sumber dana"}<br>Jenis APBDes : ${verJenis()}</div>`;
-const apbTools = () => `<div class="tools no">${yearSel()}${srcSel()}<button class="btn g" onclick="cetak()">Cetak / Simpan PDF</button><span class="sp"></span><small class="mu">Terisi otomatis dari Pendapatan, Pembiayaan, dan Belanja Desa</small></div>`;
+/* Cover ringkasan APBDes: satu halaman A4 per sumber dana (mengikuti pilihan sumber dana) */
+function cetakCover() {
+  if (!ADMIN) return toast("Login diperlukan");
+  const w = window.open("", "_blank");
+  if (!w) return toast("Izinkan pop-up agar PDF bisa dibuka di tab baru");
+  const logo = $(".top .lg") ? $(".top .lg").src : "", L = SB6.filter(x => !fsrc || x[0] === fsrc), j = `Cover Ringkasan APBDes ${yr}`;
+  const hal = L.map(([k, n]) => `<section class="cv"><div class="in">
+    <div class="atas"><img src="${logo}" alt=""><h3>PEMERINTAH KABUPATEN ${DESA.kab}<br>KECAMATAN ${DESA.kec}</h3><h2>DESA ${DESA.desa}</h2><hr></div>
+    <div class="tengah"><h1>RINGKASAN APBDes</h1><h1>TAHUN ${yr}</h1><div class="per">PER SUMBER DANA</div><div class="kotak"><b>${esc(String(n).toUpperCase())}</b><span>( ${esc(k)} )</span></div></div>
+    <div class="bawah">DESA ${DESA.desa} KECAMATAN ${DESA.kec}<br>KABUPATEN ${DESA.kab}<br>TAHUN ${yr}</div></div></section>`).join("");
+  w.document.open();
+  w.document.write(`\x3c!DOCTYPE html>\x3chtml lang="id">\x3chead><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${j}</title>\x3cstyle>
+@page{size:A4 portrait;margin:0}*{box-sizing:border-box;-webkit-print-color-adjust:exact;print-color-adjust:exact}body{margin:0;background:#6b7177;font-family:"Bookman Old Style",Bookman,Georgia,serif;color:#000}
+.pbar{position:sticky;top:0;background:#2b2f33;color:#fff;padding:8px 16px;display:flex;gap:8px;align-items:center;font:13px Arial,sans-serif}.pbar span{flex:1}.pbar button{padding:5px 12px;border:0;border-radius:6px;background:#e3a62b;font-weight:700;cursor:pointer}
+.cv{width:210mm;height:296mm;margin:16px auto;background:#fff;padding:12mm;overflow:hidden;break-after:page}.cv:last-child{break-after:auto}
+.in{height:100%;border:5px double #000;outline:1px solid #000;outline-offset:5px;padding:16mm 12mm;display:flex;flex-direction:column;align-items:center;text-align:center}
+.atas{width:100%}.atas img{height:30mm}.atas h3{margin:5mm 0 1mm;font-size:15pt;line-height:1.45}.atas h2{margin:0;font-size:22pt}.atas hr{border:0;border-top:3px solid #000;border-bottom:1px solid #000;height:5px;margin:6mm 0 0}
+.tengah{flex:1;width:100%;display:flex;flex-direction:column;justify-content:center;align-items:center}.tengah h1{margin:0;font-size:27pt;line-height:1.35}.per{margin:14mm 0 5mm;font-size:16pt;letter-spacing:2px}
+.kotak{width:100%;border:2px solid #000;padding:8mm 6mm}.kotak b{display:block;font-size:21pt;line-height:1.35}.kotak span{display:block;margin-top:3mm;font-size:15pt}
+.bawah{font-size:13pt;font-weight:700;line-height:1.55}
+@media screen and (max-width:830px){.cv{zoom:.45}}
+@media print{body{background:#fff}.pbar{display:none}.cv{margin:0}}
+\x3c/style>\x3c/head>\x3cbody><div class="pbar"><b>${j} (${L.length} halaman)</b><span></span><button onclick="window.print()">Cetak / Simpan PDF</button><button onclick="window.close()">Tutup</button></div>${hal}\x3c/body>\x3c/html>`);
+  w.document.close();
+}
+const apbTools = () => `<div class="tools no">${yearSel()}${srcSel()}<button class="btn g" onclick="cetak()">Cetak / Simpan PDF</button><button class="btn g" onclick="cetakCover()">Cetak Cover</button><span class="sp"></span><small class="mu">Terisi otomatis dari Pendapatan, Pembiayaan, dan Belanja Desa</small></div>`;
 const apbTable = h => `<div class="tw"><table class="rt rp"><colgroup><col style="width:15%"><col style="width:54%"><col style="width:18%"><col style="width:13%"></colgroup><thead><tr><th>KODE REK</th><th>URAIAN</th><th>ANGGARAN<br>( Rp )</th><th>{KET}</th></tr><tr><th>1</th><th>2</th><th>3</th><th>4</th></tr></thead><tbody>${h}</tbody></table></div>`;
 function apbPend(d, maxLv) {
   let h = "";
