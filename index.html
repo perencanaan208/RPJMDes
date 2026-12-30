@@ -2817,9 +2817,25 @@ function bpaDef(y) {
 }
 const bpdKunci = (k, y) => k === "bpa" ? vkv(k + "_" + y, verA) : k + "_" + y;
 const bpdFK = (y, i) => bpdK === "bpa" ? vkv(bpdK + "f_" + y + "_" + i, verA) : bpdK + "f_" + y + "_" + i;
+/* Dasar hukum SK BPD bertanggal sejak PP 16/2026 berlaku: ganti teks bawaan lama */
+function bpdHk(teks, tgl) {
+  teks = String(teks || "");
+  if (!(tgl >= "2026-03-27") || !/Peraturan Pemerintah Nomor 43 Tahun 2014 tentang|Sragen Nomor 13 Tahun 2006/.test(teks)) return teks;
+  const baru = [
+    [/^Undang-Undang Nomor 6 Tahun 2014/, "Undang-Undang Nomor 6 Tahun 2014 tentang Desa (Lembaran Negara Republik Indonesia Tahun 2014 Nomor 7, Tambahan Lembaran Negara Republik Indonesia Nomor 5495) sebagaimana telah beberapa kali diubah terakhir dengan Undang-Undang Nomor 3 Tahun 2024 tentang Perubahan Kedua atas Undang-Undang Nomor 6 Tahun 2014 tentang Desa (Lembaran Negara Republik Indonesia Tahun 2024 Nomor 77);"],
+    [/^Undang-Undang Nomor 23 Tahun 2014/, "Undang-Undang Nomor 23 Tahun 2014 tentang Pemerintahan Daerah (Lembaran Negara Republik Indonesia Tahun 2014 Nomor 244, Tambahan Lembaran Negara Republik Indonesia Nomor 5587) sebagaimana telah beberapa kali diubah terakhir dengan Undang-Undang Nomor 6 Tahun 2023 tentang Penetapan Peraturan Pemerintah Pengganti Undang-Undang Nomor 2 Tahun 2022 tentang Cipta Kerja menjadi Undang-Undang (Lembaran Negara Republik Indonesia Tahun 2023 Nomor 41, Tambahan Lembaran Negara Republik Indonesia Nomor 6856);"],
+    [/^Peraturan Pemerintah Nomor 43 Tahun 2014/, "Peraturan Pemerintah Nomor 16 Tahun 2026 tentang Peraturan Pelaksanaan Undang-Undang Nomor 6 Tahun 2014 tentang Desa (Lembaran Negara Republik Indonesia Tahun 2026 Nomor 36, Tambahan Lembaran Negara Republik Indonesia Nomor 7169);"],
+    [/^Peraturan Pemerintah Nomor 60 Tahun 2014/, "Peraturan Pemerintah Nomor 60 Tahun 2014 tentang Dana Desa yang Bersumber dari Anggaran Pendapatan dan Belanja Negara (Lembaran Negara Republik Indonesia Tahun 2014 Nomor 168, Tambahan Lembaran Negara Republik Indonesia Nomor 5558) sebagaimana telah beberapa kali diubah terakhir dengan Peraturan Pemerintah Nomor 8 Tahun 2016;"],
+    [/Sragen Nomor 13 Tahun 2006/, "Peraturan Daerah Kabupaten Sragen Nomor 3 Tahun 2016 tentang Badan Permusyawaratan Desa (Lembaran Daerah Kabupaten Sragen Tahun 2016 Nomor 3, Tambahan Lembaran Daerah Kabupaten Sragen Nomor 2);"]
+  ];
+  const L = teks.split("\n").map(x => x.trim()).filter(x => x && !/^Undang-Undang Nomor 3 Tahun 2024/.test(x)).map(x => (baru.find(b => b[0].test(x)) || [0, x])[1]);
+  const i = L.findIndex(x => /Menteri Dalam Negeri Nomor 111 Tahun 2014/.test(x));
+  if (!L.some(x => /Nomor 110 Tahun 2016/.test(x))) L.splice(i < 0 ? L.length : i + 1, 0, "Peraturan Menteri Dalam Negeri Nomor 110 Tahun 2016 tentang Badan Permusyawaratan Desa;");
+  return L.join("\n");
+}
 function bpdStK(k, y) {
   y = y || yr; const key = bpdKunci(k, y);
-  if (!BPDC[key]) { let o = null; try { o = JSON.parse(CFG[key] || ""); } catch (e) { } BPDC[key] = Object.assign(k === "bpa" ? bpaDef(y) : bpdDef(y), o && typeof o === "object" ? o : {}); }
+  if (!BPDC[key]) { let o = null; try { o = JSON.parse(CFG[key] || ""); } catch (e) { } BPDC[key] = Object.assign(k === "bpa" ? bpaDef(y) : bpdDef(y), o && typeof o === "object" ? o : {}); BPDC[key].mengingat = bpdHk(BPDC[key].mengingat, BPDC[key].tgl); }
   return BPDC[key];
 }
 function bpdSt() { return bpdStK(bpdK); }
@@ -4965,7 +4981,7 @@ function skjDef(y) {
   const mg = String(rb.mengingat || "").split("\n").filter(Boolean), u = mg.findIndex(x => /Nomor 6 Tahun 2014/.test(x));
   mg.splice(u + 1, 0, "Undang-Undang Nomor 3 Tahun 2024 tentang Perubahan Kedua atas Undang-Undang Nomor 6 Tahun 2014 tentang Desa;");
   return { noSK: "", tgl: d8, tglSerah: sr, tempatSK: rb.tempatSK || "Desa " + tc(DESA.desa), alamatBPD: rb.alamatBPD || "", ketua: rb.ketua || "", wakil: rb.wakil || "",
-    mengingat: mg.join("\n"), kesatu: "Keputusan Badan Permusyawaratan Desa (BPD) ini menjadi pedoman penetapan Peraturan Desa tentang Rencana Pembangunan Jangka Menengah Desa Tahun " + per + ".", kedua: rb.kedua || "" };
+    mengingat: bpdHk(mg.join("\n"), d8), kesatu: "Keputusan Badan Permusyawaratan Desa (BPD) ini menjadi pedoman penetapan Peraturan Desa tentang Rencana Pembangunan Jangka Menengah Desa Tahun " + per + ".", kedua: rb.kedua || "" };
 }
 function skjHtml() {
   const s = dcSt("skj"), E = esc, U = x => String(x || "").toUpperCase(), D = tc(DESA.desa), K = tc(DESA.kec), B = tc(DESA.kab), per = yrs[0] + " - " + yrs[NT - 1];
