@@ -6444,6 +6444,23 @@ const lpU = () => lsRows("lpu_" + yr), lpF = () => lsRows("lpf_" + yr)[0] || {};
 /* Foto lokasi tiap usulan (lampiran proposal): tersimpan di Drive, yang disimpan di data hanya nomor berkasnya */
 let LPF = { lama: [], baru: [], buang: [] };
 const lpSrv = (fn, args) => new Promise((ok, no) => GR.withSuccessHandler(ok).withFailureHandler(no)[fn](...args, TOK));
+/* Foto proposal disimpan di memori setelah sekali diambil, dan diambil beberapa usulan sekaligus */
+const LP_C = new Map();
+function lpAmbil(ids) {
+  const perlu = ids.filter(id => !LP_C.has(id));
+  if (perlu.length) {
+    const p = lpSrv("ambilFotoUsulan", [perlu]);
+    perlu.forEach((id, i) => LP_C.set(id, p.then(a => { if (!a[i]) LP_C.delete(id); return a[i] || ""; }, e => { LP_C.delete(id); throw e; })));
+  }
+  return Promise.all(ids.map(id => LP_C.get(id)));
+}
+async function lpMuat(U) {
+  const antre = U.filter(u => (u.foto || []).length), FT = {};
+  let gagal = false;
+  const pekerja = async () => { let u; while ((u = antre.shift())) { try { FT[u.id] = (await lpAmbil(u.foto)).filter(Boolean); } catch (e) { gagal = true; } } };
+  await Promise.all([pekerja(), pekerja(), pekerja(), pekerja()]);
+  return { FT, gagal };
+}
 const lpKecilkan = f => new Promise(ok => {
   const url = URL.createObjectURL(f), im = new Image();
   im.onload = () => { const k = Math.min(1, 1280 / Math.max(im.width, im.height)), c = document.createElement("canvas"); c.width = Math.round(im.width * k); c.height = Math.round(im.height * k); c.getContext("2d").drawImage(im, 0, 0, c.width, c.height); URL.revokeObjectURL(url); ok(c.toDataURL("image/jpeg", .78)); };
@@ -6519,7 +6536,7 @@ async function lpSimpan(id) {
     while (S.baru.length) {   // yang sudah terunggah dipindah ke "lama", jadi aman bila diulang
       btn.textContent = "Mengunggah foto\u2026";
       const fid = await lpSrv("saveFotoUsulan", [S.baru[0].split(",")[1], "usulan_" + o.id + "_" + Date.now() + ".jpg"]);
-      S.lama.push({ id: fid, src: S.baru.shift() }); o.foto.push(fid);
+      LP_C.set(fid, Promise.resolve(S.baru[0])); S.lama.push({ id: fid, src: S.baru.shift() }); o.foto.push(fid);
     }
   } catch (e) { btn.disabled = false; btn.textContent = "Simpan"; return toast("Gagal mengunggah foto: " + (e.message || e)); }
   if (yr !== th) return toast("Tahun berubah, buka lagi usulannya lalu simpan");
@@ -6547,10 +6564,8 @@ async function lpCetak(apa) {
   const w = window.open("", "_blank");
   if (!w) return toast("Izinkan pop-up agar PDF bisa dibuka di tab baru");
   w.document.write('<p style="font:16px sans-serif;padding:24px">Menyiapkan dokumen dan foto\u2026</p>');
-  const FT = {};
-  if (apa !== "daftar") for (const u of U) if ((u.foto || []).length) {
-    try { FT[u.id] = (await lpSrv("ambilFotoUsulan", [u.foto])).filter(Boolean); } catch (e) { toast("Sebagian foto gagal dimuat"); }
-  }
+  const { FT, gagal } = apa !== "daftar" ? await lpMuat(U) : { FT: {} };
+  if (gagal) toast("Sebagian foto gagal dimuat");
   const logo = ($(".top .lg") || {}).src || "", t = d.tgl ? new Date(d.tgl + "T00:00:00") : null;
   const tg = t ? tglF(d.tgl) : titik, hr = t ? hariF(d.tgl) : titik, tgS = d.tglSurat ? tglF(d.tglSurat) : titik;
   const kop = `<div class="kop"><img src="${logo}" alt=""><div><b>PEMERINTAH KABUPATEN ${DESA.kab}</b><b>KECAMATAN ${DESA.kec}</b><b class="bsr">DESA ${DESA.desa}</b><i>${E(d.alamat)}</i></div></div><hr class="gs">`;
@@ -6597,7 +6612,7 @@ p{margin:2.5mm 0;text-align:justify}.ind{text-indent:12mm}.kanan{text-align:righ
   w.document.close();
 }
 { const asli = evIn; evIn = (k, f, v) => { asli(k, f, v); if (k !== "mrb" || !$("#lpTg")) return; const d = lpData(); $("#lpTg").value = d.tgl; $("#lpJm").value = d.jam; $("#lpTp").value = d.tempat; if (!lpF().tglSurat) $("#lpTs").value = d.tglSurat; }; }
-{ const asli = evView; evView = k => asli(k) + (k === "mrb" && ADMIN ? lpPanel() : ""); }
+{ const asli = evView; evView = k => { if (k !== "mrb" || !ADMIN) return asli(k); setTimeout(() => lpMuat(lpU())); return asli(k) + lpPanel(); }; }
 </script>
 </body>
 </html>
