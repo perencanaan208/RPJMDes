@@ -1141,11 +1141,11 @@ function render() {
   lgRefresh();
 }
 const bidSel = () => `<select style="width:auto;max-width:320px" onchange="fbid=this.value;render()"><option value="">Semua bidang</option>${Object.keys(BIDANG).map(k => `<option value="${k}" ${k === fbid ? "selected" : ""}>${k} ${BIDANG[k]}</option>`).join("")}</select>`;
-const APB = ["pend", "pemb", "bel", "rak", "rgk", "apbd", "l1a", "l1b", "l1c", "ifg", "rdes", "rkd", "prop"];   // menu Rancangan APBDes & Lampiran Perdes memakai tahun anggaran sendiri
+const APB = ["pend", "pemb", "bel", "rak", "rgk", "apbd", "l1a", "l1b", "l1c", "ifg", "rdes", "rkd", "prop", "bpa"];   // menu Rancangan APBDes & Lampiran Perdes memakai tahun anggaran sendiri
 const SOSY = ["sbp", "sbm", "mrp", "bpjs", "siltap", "ops"];   // Sosialisasi dan Realisasi APBDes: memakai pilihan Tahun Anggaran yang sama dengan menu APBDes (ada tahun 2027, di luar periode RPJMDes)
 const APY = v => APB.includes(v) || SOSY.includes(v);
 let yrA = 2027, yrR = null;   // yrA = tahun anggaran APBDes, yrR = tahun RPJMDes/RKPDes yang sedang dipilih
-const TH0 = ["mrb", "dur", "bpa"];   // halaman ini juga menyediakan tahun sebelum periode RPJMDes (2027), untuk usulan RKPD tahun pertama periode
+const TH0 = ["mrb", "dur"];   // halaman ini juga menyediakan tahun sebelum periode RPJMDes (2027), untuk usulan RKPD tahun pertama periode
 function setView(k) {
   const was = APY(view), will = APY(k);
   if (!was && !yrs.includes(yr) && !TH0.includes(k)) yr = yrs[0];
@@ -1177,6 +1177,7 @@ const setPB = j => {
 };
 const CFGV = ["rdes", "rkd", "lamp_l1a", "lamp_l1b", "lamp_l1c", "prop_tp"];
 function cfgCopy(dari, ke) {
+  { const o = vkv("bpa_" + yr, dari), n = vkv("bpa_" + yr, ke); if (CFG[o] !== undefined) CFG[n] = CFG[o]; else delete CFG[n]; delete BPDC[n]; }
   CFGV.forEach(k => { const o = vkv(k, dari), n = vkv(k, ke); if (CFG[o] !== undefined) CFG[n] = CFG[o]; else delete CFG[n]; delete DOCC[n]; });
 }
 const svCfg = () => GR.withFailureHandler(() => toast("Gagal menyimpan pengaturan dokumen")).saveConfig({ ...CFG });
@@ -1210,6 +1211,7 @@ async function hapusVersiDo() {
   try {
     setPB(await new Promise((ok, er) => GR.withSuccessHandler(ok).withFailureHandler(er).hapusVersi(y, v)));
     CFGV.forEach(k => { delete CFG[vkv(k, v)]; delete DOCC[vkv(k, v)]; });
+    delete CFG[vkv("bpa_" + y, v)]; delete BPDC[vkv("bpa_" + y, v)]; for (let i = 0; i < 6; i++) delete CFG[vkv("bpaf_" + y + "_" + i, v)];
     dhCall("dhDeleteVersi", y, v).then(r => { if (Array.isArray(r)) DH.rows = r; }).catch(() => { });   // dasar hukum rancangan itu ikut dihapus
     verA = 1; render(); toast("Rancangan dihapus"); svCfg();
   } catch (e) { toast("Gagal menghapus"); }
@@ -2813,17 +2815,19 @@ function bpaDef(y) {
     kesatu: "Keputusan Badan Permusyawaratan Desa (BPD) ini menjadi pedoman penetapan Peraturan Desa tentang Anggaran Pendapatan dan Belanja Desa Tahun Anggaran " + y + "."
   });
 }
+const bpdKunci = (k, y) => k === "bpa" ? vkv(k + "_" + y, verA) : k + "_" + y;
+const bpdFK = (y, i) => bpdK === "bpa" ? vkv(bpdK + "f_" + y + "_" + i, verA) : bpdK + "f_" + y + "_" + i;
 function bpdStK(k, y) {
-  y = y || yr; const key = k + y;
-  if (!BPDC[key]) { let o = null; try { o = JSON.parse(CFG[k + "_" + y] || ""); } catch (e) { } BPDC[key] = Object.assign(k === "bpa" ? bpaDef(y) : bpdDef(y), o && typeof o === "object" ? o : {}); }
+  y = y || yr; const key = bpdKunci(k, y);
+  if (!BPDC[key]) { let o = null; try { o = JSON.parse(CFG[key] || ""); } catch (e) { } BPDC[key] = Object.assign(k === "bpa" ? bpaDef(y) : bpdDef(y), o && typeof o === "object" ? o : {}); }
   return BPDC[key];
 }
 function bpdSt() { return bpdStK(bpdK); }
 function bpdSave() {
-  const y = yr, k = bpdK, st = bpdSt(); clearTimeout(BPT[k]);
-  BPT[k] = setTimeout(() => { CFG[k + "_" + y] = JSON.stringify(st); GR.withSuccessHandler(() => toast("Tersimpan")).withFailureHandler(() => toast("Gagal menyimpan")).saveConfig({ ...CFG }); }, 900);
+  const k = bpdKunci(bpdK, yr), st = bpdSt(); clearTimeout(BPT[k]);
+  BPT[k] = setTimeout(() => { CFG[k] = JSON.stringify(st); GR.withSuccessHandler(() => toast("Tersimpan")).withFailureHandler(() => toast("Gagal menyimpan")).saveConfig({ ...CFG }); }, 900);
 }
-const bpdFotos = y => [0, 1, 2, 3, 4, 5].map(i => CFG[bpdK + "f_" + y + "_" + i]).filter(Boolean);
+const bpdFotos = y => [0, 1, 2, 3, 4, 5].map(i => CFG[bpdFK(y, i)]).filter(Boolean);
 function bpdPrev() { const e = $("#bpdv"); if (e) e.innerHTML = bpdHtml(); }
 function bpdIn(f, v) { bpdSt()[f] = f === "hadirN" ? Math.max(0, +v || 0) : v; bpdPrev(); bpdSave(); }
 function bpdSec(i, f, v) { bpdSt().notulen[i][f] = v; bpdPrev(); bpdSave(); }
@@ -2831,7 +2835,7 @@ function bpdSecAdd() { bpdSt().notulen.push({ t: "", i: "" }); bpdSave(); render
 function bpdSecDel(i) { if (!ADMIN) return; cfmDel("Bagian notulen ini akan dihapus.", `bpdSecDelDo(${i})`); }
 function bpdSecDelDo(i) { bpdSt().notulen.splice(i, 1); bpdSave(); render(); }
 function bpdSetFotos(a) {
-  for (let i = 0; i < 6; i++) { const k = bpdK + "f_" + yr + "_" + i; if (a[i]) CFG[k] = a[i]; else delete CFG[k]; }
+  for (let i = 0; i < 6; i++) { const k = bpdFK(yr, i); if (a[i]) CFG[k] = a[i]; else delete CFG[k]; }
   render(); GR.withSuccessHandler(() => toast("Foto tersimpan")).withFailureHandler(() => toast("Gagal menyimpan foto")).saveConfig({ ...CFG });
 }
 function bpdFotoDel(i) { if (!ADMIN) return; cfmDel("Foto ini akan dihapus dari dokumentasi.", `bpdFotoDelDo(${i})`); }
