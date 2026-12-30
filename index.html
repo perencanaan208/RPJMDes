@@ -3779,7 +3779,8 @@ function evSave(k) {
   const y = yr, n = EVN[k], kk = k + "_" + y + "_" + n, st = evSt(k); clearTimeout(EVT[kk]);
   EVT[kk] = setTimeout(() => { CFG[kk] = JSON.stringify(st); GR.withSuccessHandler(() => toast("Tersimpan")).withFailureHandler(() => toast("Gagal menyimpan")).saveConfig({ ...CFG }); }, 900);
 }
-const evFotos = (k, y, n) => [0, 1, 2, 3].map(i => CFG[k + "f_" + y + "_" + n + "_" + i]).filter(Boolean);
+const evMax = k => k === "mrb" ? 6 : 4;
+const evFotos = (k, y, n) => [...Array(evMax(k)).keys()].map(i => CFG[k + "f_" + y + "_" + n + "_" + i]).filter(Boolean);
 function evPrev(k) { const e = $("#evv"); if (e) e.innerHTML = evHtml(k); }
 function evIn(k, f, v) { if (!ADMIN) return; evSt(k)[f] = f === "hadirN" ? Math.max(0, +v || 0) : v; evPrev(k); evSave(k); }
 function evSec(k, i, f, v) { if (!ADMIN) return; evSt(k).notulen[i][f] = v; evPrev(k); evSave(k); }
@@ -3788,7 +3789,7 @@ function evSecDel(k, i) { if (!ADMIN) return; cfmDel("Bagian notulen ini akan di
 function evSecDelDo(k, i) { if (!ADMIN) return; evSt(k).notulen.splice(i, 1); evSave(k); render(); }
 function evLmp(k, l, on) { if (!ADMIN) return; evSt(k).lmp[l] = on ? 1 : 0; evPrev(k); evSave(k); }
 function evSetFotos(k, a) {
-  for (let i = 0; i < 4; i++) { const kk = k + "f_" + yr + "_" + EVN[k] + "_" + i; if (a[i]) CFG[kk] = a[i]; else delete CFG[kk]; }
+  for (let i = 0; i < evMax(k); i++) { const kk = k + "f_" + yr + "_" + EVN[k] + "_" + i; if (a[i]) CFG[kk] = a[i]; else delete CFG[kk]; }
   render(); GR.withSuccessHandler(() => toast("Foto tersimpan")).withFailureHandler(() => toast("Gagal menyimpan foto")).saveConfig({ ...CFG });
 }
 function evFotoDel(k, i) { if (!ADMIN) return; cfmDel("Foto ini akan dihapus dari dokumentasi.", `evFotoDelDo('${k}',${i})`); }
@@ -3798,7 +3799,7 @@ async function evFotoUp(k, inp) {
   const fs = [...(inp.files || [])], a = evFotos(k, yr, EVN[k]); inp.value = "";
   if (!fs.length) return;
   toast("Memproses foto\u2026");
-  for (const f of fs) { if (a.length >= 4) break; const u = await bpdImg(f); if (u) a.push(u); else toast("Satu foto tidak dapat diproses"); }
+  for (const f of fs) { if (a.length >= evMax(k)) break; const u = await bpdImg(f); if (u) a.push(u); else toast("Satu foto tidak dapat diproses"); }
   evSetFotos(k, a);
 }
 const evI = (k, f, l, t) => `<label>${l}<input type="${t || "text"}" value="${esc(evSt(k)[f])}" oninput="evIn('${k}','${f}',this.value)"></label>`;
@@ -3813,7 +3814,7 @@ function evEd(k) {
   ${C.kaji && typeof rjKajiEd === "function" ? dt("kaji", "Hasil pengkajian: gagasan, masalah, dan potensi", rjKajiEd(k)) : ""}
   ${dt("hadir", "Daftar hadir", `${evI(k, "hadirN", "Jumlah baris daftar hadir", "number")}${evA(k, "hadir", "Nama peserta (opsional, satu per baris: Nama | L/P | " + (C.fmt ? "Unsur" : "Jabatan") + " | Alamat)", 6)}`)}
   ${dt("notulen", "Notulen", `${s.notulen.map((n, i) => `<div style="border:1px solid var(--ln);border-radius:10px;padding:10px;display:grid;gap:8px"><label>Butir ${i + 1}<input value="${esc(n.t)}" oninput="evSec('${k}',${i},'t',this.value)"></label><label>Uraian pendukung (opsional, satu butir per baris)<textarea rows="3" style="${TAS}" oninput="evSec('${k}',${i},'i',this.value)">${esc(n.i)}</textarea></label><button type="button" class="btn g sm" style="width:fit-content" onclick="evSecDel('${k}',${i})">Hapus butir</button></div>`).join("")}<button type="button" class="btn g sm" style="width:fit-content" onclick="evSecAdd('${k}')">+ Tambah butir</button>`)}
-  ${dt("foto", "Dokumentasi (maksimal 4 foto)", `<div style="display:flex;gap:8px;flex-wrap:wrap">${F.map((u, i) => `<div style="position:relative"><img src="${u}" alt="" style="width:96px;height:72px;object-fit:cover;border-radius:8px;border:1px solid var(--ln)"><button type="button" class="btn d sm" style="position:absolute;top:2px;right:2px;padding:0 7px;min-height:22px" title="Hapus foto" onclick="evFotoDel('${k}',${i})">\u00d7</button></div>`).join("")}</div>${F.length < 4 ? `<label class="btn g sm" style="cursor:pointer;width:fit-content">+ Tambah foto<input type="file" accept="image/jpeg,image/png,image/webp" multiple hidden onchange="evFotoUp('${k}',this)"></label>` : ""}<small class="mu">Terpasang ${F.length} dari 4.</small>`)}
+  ${dt("foto", `Dokumentasi (maksimal ${evMax(k)} foto)`, `<div style="display:flex;gap:8px;flex-wrap:wrap">${F.map((u, i) => `<div style="position:relative"><img src="${u}" alt="" style="width:96px;height:72px;object-fit:cover;border-radius:8px;border:1px solid var(--ln)"><button type="button" class="btn d sm" style="position:absolute;top:2px;right:2px;padding:0 7px;min-height:22px" title="Hapus foto" onclick="evFotoDel('${k}',${i})">\u00d7</button></div>`).join("")}</div>${F.length < evMax(k) ? `<label class="btn g sm" style="cursor:pointer;width:fit-content">+ Tambah foto<input type="file" accept="image/jpeg,image/png,image/webp" multiple hidden onchange="evFotoUp('${k}',this)"></label>` : ""}<small class="mu">Terpasang ${F.length} dari ${evMax(k)}.</small>`)}
   ${!R.l.length ? "" : dt("lamp", "Lampiran hasil", `${R.l.map(l => `<label style="display:flex;flex-direction:row;gap:10px;align-items:center;font-size:14px;color:var(--tx)"><input type="checkbox" style="width:auto" ${s.lmp[l] === 0 ? "" : "checked"} onchange="evLmp('${k}','${l}',this.checked)">${esc(EV_L[l][0])}</label>`).join("")}<small class="mu">Tabel diambil otomatis dari data aplikasi.</small>`)}
   </div>`;
 }
@@ -6569,7 +6570,7 @@ async function lpCetak(apa) {
     <p>Demikian berita acara ini dibuat dan disahkan untuk digunakan sebagaimana mestinya.</p>${ttd(`${D}, ${tg}`, "Pimpinan Sidang", d.pimpinan)}
     <p style="text-align:center;margin:6mm 0 2mm">Mewakili Peserta Musrenbangdes</p><table class="tb"><tr><th>No</th><th>Nama</th><th>Lembaga/Instansi</th><th>Tanda Tangan</th></tr>${[1, 2, 3, 4, 5].map(i => `<tr><td>${i}</td><td></td><td></td><td style="text-align:${i % 2 ? "left" : "center"}">${i}.</td></tr>`).join("")}</table>`);
   const lamp1 = pg(`<p><b>Lampiran 1</b></p><h3>SALINAN UNDANGAN DAN DAFTAR HADIR<br>MUSRENBANG DESA ${DESA.desa}</h3>${kv([["Hari, tanggal", `${hr}, ${tg}`], ["Tempat", E(d.tempat)]])}<table class="tb"><tr><th style="width:8%">No</th><th style="width:34%">Nama</th><th style="width:30%">Lembaga/Alamat</th><th>Tanda Tangan</th></tr>${Array.from({ length: 22 }, (_, i) => `<tr><td>${i + 1}</td><td></td><td></td><td>${i + 1}.</td></tr>`).join("")}</table>`);
-  const lamp2 = pg(`<p><b>Lampiran 2</b></p><h3>DOKUMENTASI KEGIATAN</h3><div class="ft">${[0, 1, 2, 3].map(i => { const u = lpFotoAcara()[i]; return `<div>${u ? `<img src="${u}" alt="">` : "Foto " + (i + 1)}</div>`; }).join("")}</div>`);
+  const lamp2 = pg(`<p><b>Lampiran 2</b></p><h3>DOKUMENTASI KEGIATAN</h3><div class="ft">${[0, 1, 2, 3, 4, 5].map(i => { const u = lpFotoAcara()[i]; return `<div>${u ? `<img src="${u}" alt="">` : "Foto " + (i + 1)}</div>`; }).join("")}</div>`);
   const daftar = pg(`<p><b>Lampiran 3</b></p><h3>DAFTAR USULAN KEGIATAN RKPD KABUPATEN ${DESA.kab} TAHUN ${th}<br>HASIL MUSRENBANG TINGKAT DESA ${DESA.desa}<br>KECAMATAN ${DESA.kec}</h3>
     <table class="tb kecil"><thead><tr><th>No</th><th>Permasalahan</th><th>Usulan Kegiatan (sesuai Kamus Usulan)</th><th>Volume</th><th>Titik Koordinat</th><th>Alamat (Dukuh, RT)</th><th>Desa</th><th>Kec.</th><th>Keterangan (Kepemilikan Aset)</th></tr><tr class="no9">${[1, 2, 3, 4, 5, 6, 7, 8, 9].map(i => `<th>${i}</th>`).join("")}</tr></thead><tbody>${U.map((u, i) => `<tr><td>${i + 1}</td><td>${E(u.masalah)}</td><td>${E(u.usulan)}${u.uraian ? "<br>(" + E(u.uraian) + ")" : ""}</td><td>${E(u.volume)}</td><td>${E(u.koordinat)}</td><td>${E(u.alamat)}</td><td>${D}</td><td>${K}</td><td>${E(u.ket)}</td></tr>`).join("")}</tbody></table>${ttd(`${D}, ${tgS}`, "KEPALA DESA " + DESA.desa, kades)}`, true);
   const proposal = U.map(u => pg(kop + `<p class="kanan">${D}, ${tgS}</p>${kv([["Nomor", E(d.nomor)], ["Sifat", "PENTING"], ["Lampiran", "1 set"], ["Perihal", "<b><u>Permohonan Bantuan</u></b>"]])}<p>Yth. Bupati ${tc(DESA.kab)}<br>di -<br><b><u>${DESA.kab}</u></b></p>
