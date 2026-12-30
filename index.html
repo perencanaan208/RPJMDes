@@ -1145,8 +1145,10 @@ const APB = ["pend", "pemb", "bel", "rak", "rgk", "apbd", "l1a", "l1b", "l1c", "
 const SOSY = ["sbp", "sbm", "mrp", "bpjs", "siltap", "ops"];   // Sosialisasi dan Realisasi APBDes: memakai pilihan Tahun Anggaran yang sama dengan menu APBDes (ada tahun 2027, di luar periode RPJMDes)
 const APY = v => APB.includes(v) || SOSY.includes(v);
 let yrA = 2027, yrR = null;   // yrA = tahun anggaran APBDes, yrR = tahun RPJMDes/RKPDes yang sedang dipilih
+const TH0 = ["mrb", "dur"];   // halaman ini juga menyediakan tahun sebelum periode RPJMDes (2027), untuk usulan RKPD tahun pertama periode
 function setView(k) {
   const was = APY(view), will = APY(k);
+  if (!was && !yrs.includes(yr) && !TH0.includes(k)) yr = yrs[0];
   if (was && !will) { yrA = yr; if (yrR !== null) yr = yrR; }
   if (!was && will) { yrR = yr; yr = yrA; }
   view = k;
@@ -1230,7 +1232,7 @@ function pindahApbDo(dari, ke) {
   }).withFailureHandler(() => toast("Gagal memindahkan data")).pindahTahunAPBDes(dari, ke);
 }
 const yearSelB = () => `<select id="ysel" style="width:auto" onchange="yr=+this.value;render()">${[...new Set([2026, 2027, ...yrs, yr])].sort().map(y => `<option value="${y}" ${y === yr ? "selected" : ""}>Tahun Anggaran ${y}</option>`).join("")}</select>`;
-const yearSel = () => APB.includes(view) ? yearSelA() : SOSY.includes(view) ? yearSelB() : `<select id="ysel" style="width:auto" onchange="yr=+this.value;render()">${yrs.map((y, i) => `<option value="${y}" ${y === yr ? "selected" : ""}>Tahun ${y} (ke-${i + 1})</option>`).join("")}</select>`;
+const yearSel = () => APB.includes(view) ? yearSelA() : SOSY.includes(view) ? yearSelB() : `<select id="ysel" style="width:auto" onchange="yr=+this.value;render()">${(TH0.includes(view) ? [yrs[0] - 1, ...yrs] : yrs).map(y => `<option value="${y}" ${y === yr ? "selected" : ""}>Tahun ${y}${yrs.includes(y) ? ` (ke-${yrs.indexOf(y) + 1})` : ""}</option>`).join("")}</select>`;
 
 function home() {
   const per = yrs.map((y, i) => D.reduce((a, r) => a + (+r["t" + (i + 1)] || 0), 0));
@@ -2561,7 +2563,7 @@ function applyCfg(c) {
   if (c.pka) { try { const a = typeof c.pka === "string" ? JSON.parse(c.pka) : c.pka; if (Array.isArray(a) && a.length) PKA = a.filter(x => x && x.j).map(x => ({ j: String(x.j), n: String(x.n || "") })); } catch (e) { } }
   const t = String(c.tahun || "").split(",").map(Number).filter(Boolean);
   if (t.length === NT) yrs = t;
-  if (!APY(view)) yr = yrs.includes(yr) ? yr : yrs[0];
+  if (!APY(view) && !(TH0.includes(view) && yr === yrs[0] - 1)) yr = yrs.includes(yr) ? yr : yrs[0];
 }
 const pkaRow = x => `<div class="pkr" style="display:grid;grid-template-columns:1fr 1fr auto;gap:8px;align-items:center"><input class="pj" value="${esc(x.j)}" placeholder="Jabatan PKA (contoh: Kasi Pemerintahan)"><input class="pn" value="${esc(x.n)}" placeholder="Nama PKA"><button type="button" class="ib d" title="Hapus" aria-label="Hapus" onclick="this.parentNode.remove()"><svg viewBox="0 0 24 24"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14M10 11v6M14 11v6"/></svg></button></div>`;
 const setDesa = () => `<div class="card" style="max-width:680px"><div class="fm" style="padding:0">
