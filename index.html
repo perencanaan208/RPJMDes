@@ -6440,7 +6440,6 @@ const LP_KAMUS = [
   { n: "Belanja Hibah Uang kepada Badan/Lembaga Nirlaba, Sukarela dan Sosial (tempat ibadah)", p: "", t: "Infrastruktur Pelayanan Publik", o: "Bagian Kesra Setda" }
 ];
 const lpU = () => lsRows("lpu_" + yr), lpF = () => lsRows("lpf_" + yr)[0] || {};
-let LP_FOTO = [];
 /* Foto lokasi tiap usulan (lampiran proposal): tersimpan di Drive, yang disimpan di data hanya nomor berkasnya */
 let LPF = { lama: [], baru: [], buang: [] };
 const lpSrv = (fn, args) => new Promise((ok, no) => GR.withSuccessHandler(ok).withFailureHandler(no)[fn](...args, TOK));
@@ -6463,27 +6462,26 @@ async function lpFotoTambah(inp) {
   const fs = [...inp.files]; inp.value = "";
   for (const f of fs) { if (LPF.lama.length + LPF.baru.length >= 6) { toast("Maksimal 6 foto per usulan"); break; } const u = await lpKecilkan(f); if (u) LPF.baru.push(u); else toast("Satu foto tidak dapat diproses"); lpFotoGambar(); }
 }
-const lpData = () => {
-  const s = evSt("mrb"), f = lpF();
-  return { nomor: f.nomor || "000.7.1/        /" + String(f.tglSurat || f.tgl || s.tgl || yr - 1).slice(0, 4), tgl: f.tgl || s.tgl, jam: f.jam || s.jam || "09.00", tglSurat: f.tglSurat || f.tgl || s.tgl, tempat: f.tempat || s.tempat || "Balai Desa " + tc(DESA.desa), pimpinan: f.pimpinan || tn(DESA.kades), alamat: f.alamat || DESA.alamat };
+const lpData = () => {   // tanggal, jam, tempat, dan foto selalu mengikuti Musrenbangdes
+  const s = evSt("mrb"), f = lpF(), tglSurat = f.tglSurat || s.tgl;
+  return { nomor: f.nomor || "000.7.1/        /" + String(tglSurat || yr - 1).slice(0, 4), tgl: s.tgl, jam: s.jam || "09.00", tglSurat, tempat: s.tempat || "Balai Desa " + tc(DESA.desa), pimpinan: f.pimpinan || tn(DESA.kades), alamat: f.alamat || DESA.alamat };
 };
+const lpFotoAcara = () => evFotos("mrb", yr, EVN.mrb);
 function lpPanel() {
-  const U = lpU(), d = lpData(), f = (id, l, k, type) => `<label>${l}<input id="${id}" ${type ? `type="${type}"` : ""} value="${esc(d[k] || "")}" onchange="lpSimpanF()"></label>`;
+  const U = lpU(), d = lpData(), f = (id, l, k, type) => `<label>${l}<input id="${id}" ${type ? `type="${type}"` : ""} value="${esc(d[k] || "")}" ${["tgl", "jam", "tempat"].includes(k) ? "readonly" : ""} onchange="lpSimpanF()"></label>`;
   return `<div class="card no" style="margin-top:16px"><h3 style="margin:0 0 4px">Laporan Musrenbang RKPD Kabupaten ${yr + 1} <small class="mu">(usulan ke Pemda)</small></h3>
   <small class="mu">Disusun bersamaan Musrenbangdes RKP Desa ${yr}. Berisi cover, surat pengantar ke Camat, berita acara, lampiran, daftar usulan, dan surat proposal.</small>
   <div class="tools" style="margin-top:10px"><button class="btn" onclick="lpEdit()">+ Tambah usulan</button><button class="btn g" onclick="lpDariDu()">Ambil dari DU-RKP ${yr + 1}</button></div>
   <div class="tw"><table class="rt"><thead><tr><th>No</th><th>Permasalahan</th><th>Usulan kegiatan</th><th>Volume</th><th>Anggaran (Rp)</th><th>Alamat</th><th>Foto</th><th></th></tr></thead><tbody>${U.map((u, i) => `<tr><td>${i + 1}</td><td>${esc(u.masalah)}</td><td>${esc(u.usulan)}${u.uraian ? `<br><small class="mu">${esc(u.uraian)}</small>` : ""}</td><td>${esc(u.volume)}</td><td class="n">${u.biaya ? num(u.biaya) : ""}</td><td>${esc(u.alamat)}</td><td style="text-align:center;white-space:nowrap;color:${(u.foto || []).length < 3 ? "#c0392b" : "var(--pr)"}">${(u.foto || []).length} foto</td>${lsBtn("lp", u.id)}</tr>`).join("") || `<tr><td colspan="8" class="empty">Belum ada usulan.</td></tr>`}</tbody></table></div>
   <details style="margin-top:10px"><summary><b>Data surat dan berita acara</b></summary><div class="fm" style="margin-top:8px">
     <div class="g2">${f("lpNo", "Nomor surat", "nomor")}${f("lpTs", "Tanggal surat laporan", "tglSurat", "date")}</div>${f("lpTg", "Tanggal pelaksanaan Musrenbang (untuk berita acara dan daftar hadir)", "tgl", "date")}<div class="g2">${f("lpJm", "Jam", "jam")}${f("lpTp", "Tempat", "tempat")}</div><div class="g2">${f("lpPm", "Pimpinan sidang", "pimpinan")}${f("lpAl", "Alamat pada kop", "alamat")}</div>
-    <label>Foto dokumentasi (maksimal 6, hanya untuk dicetak, tidak disimpan)<input type="file" accept="image/*" multiple onchange="lpFotoPilih(this)"></label></div></details>
+    <small class="mu">Tanggal, jam, tempat, dan foto dokumentasi otomatis diambil dari Musrenbangdes. Ubah melalui bagian "Data kegiatan" dan "Dokumentasi" di atas.</small>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">${lpFotoAcara().map(u => `<img src="${u}" alt="Foto dokumentasi" style="width:96px;height:72px;object-fit:cover;border-radius:8px">`).join("") || `<small class="mu">Belum ada foto di Dokumentasi Musrenbangdes.</small>`}</div></div></details>
   <div class="tools" style="margin-top:12px"><button class="btn" onclick="lpCetak('semua')">Cetak Laporan Lengkap</button><button class="btn g" onclick="lpCetak('daftar')">Cetak Daftar Usulan</button><button class="btn g" onclick="lpCetak('proposal')">Cetak Surat Proposal</button></div></div>`;
 }
 function lpSimpanF() {
   const v = id => cl($("#" + id).value);
-  lsSave("lpf_" + yr, [{ nomor: $("#lpNo").value.trim(), tgl: v("lpTg"), tglSurat: v("lpTs"), jam: v("lpJm"), tempat: v("lpTp"), pimpinan: v("lpPm"), alamat: v("lpAl") }], "Tersimpan");
-}
-function lpFotoPilih(inp) {
-  Promise.all([...inp.files].slice(0, 6).map(f => new Promise(ok => { const r = new FileReader(); r.onload = () => ok(r.result); r.readAsDataURL(f); }))).then(a => { LP_FOTO = a; toast(a.length + " foto siap dicetak"); });
+  lsSave("lpf_" + yr, [{ nomor: $("#lpNo").value.trim(), tglSurat: v("lpTs") === evSt("mrb").tgl ? "" : v("lpTs"), pimpinan: v("lpPm"), alamat: v("lpAl") }], "Tersimpan");
 }
 function lpEdit(id) {
   if (!ADMIN) return toast("Login diperlukan");
@@ -6571,7 +6569,7 @@ async function lpCetak(apa) {
     <p>Demikian berita acara ini dibuat dan disahkan untuk digunakan sebagaimana mestinya.</p>${ttd(`${D}, ${tg}`, "Pimpinan Sidang", d.pimpinan)}
     <p style="text-align:center;margin:6mm 0 2mm">Mewakili Peserta Musrenbangdes</p><table class="tb"><tr><th>No</th><th>Nama</th><th>Lembaga/Instansi</th><th>Tanda Tangan</th></tr>${[1, 2, 3, 4, 5].map(i => `<tr><td>${i}</td><td></td><td></td><td style="text-align:${i % 2 ? "left" : "center"}">${i}.</td></tr>`).join("")}</table>`);
   const lamp1 = pg(`<p><b>Lampiran 1</b></p><h3>SALINAN UNDANGAN DAN DAFTAR HADIR<br>MUSRENBANG DESA ${DESA.desa}</h3>${kv([["Hari, tanggal", `${hr}, ${tg}`], ["Tempat", E(d.tempat)]])}<table class="tb"><tr><th style="width:8%">No</th><th style="width:34%">Nama</th><th style="width:30%">Lembaga/Alamat</th><th>Tanda Tangan</th></tr>${Array.from({ length: 22 }, (_, i) => `<tr><td>${i + 1}</td><td></td><td></td><td>${i + 1}.</td></tr>`).join("")}</table>`);
-  const lamp2 = pg(`<p><b>Lampiran 2</b></p><h3>DOKUMENTASI KEGIATAN</h3><div class="ft">${[0, 1, 2, 3, 4, 5].map(i => `<div>${LP_FOTO[i] ? `<img src="${LP_FOTO[i]}" alt="">` : "Foto " + (i + 1)}</div>`).join("")}</div>`);
+  const lamp2 = pg(`<p><b>Lampiran 2</b></p><h3>DOKUMENTASI KEGIATAN</h3><div class="ft">${[0, 1, 2, 3].map(i => { const u = lpFotoAcara()[i]; return `<div>${u ? `<img src="${u}" alt="">` : "Foto " + (i + 1)}</div>`; }).join("")}</div>`);
   const daftar = pg(`<p><b>Lampiran 3</b></p><h3>DAFTAR USULAN KEGIATAN RKPD KABUPATEN ${DESA.kab} TAHUN ${th}<br>HASIL MUSRENBANG TINGKAT DESA ${DESA.desa}<br>KECAMATAN ${DESA.kec}</h3>
     <table class="tb kecil"><thead><tr><th>No</th><th>Permasalahan</th><th>Usulan Kegiatan (sesuai Kamus Usulan)</th><th>Volume</th><th>Titik Koordinat</th><th>Alamat (Dukuh, RT)</th><th>Desa</th><th>Kec.</th><th>Keterangan (Kepemilikan Aset)</th></tr><tr class="no9">${[1, 2, 3, 4, 5, 6, 7, 8, 9].map(i => `<th>${i}</th>`).join("")}</tr></thead><tbody>${U.map((u, i) => `<tr><td>${i + 1}</td><td>${E(u.masalah)}</td><td>${E(u.usulan)}${u.uraian ? "<br>(" + E(u.uraian) + ")" : ""}</td><td>${E(u.volume)}</td><td>${E(u.koordinat)}</td><td>${E(u.alamat)}</td><td>${D}</td><td>${K}</td><td>${E(u.ket)}</td></tr>`).join("")}</tbody></table>${ttd(`${D}, ${tgS}`, "KEPALA DESA " + DESA.desa, kades)}`, true);
   const proposal = U.map(u => pg(kop + `<p class="kanan">${D}, ${tgS}</p>${kv([["Nomor", E(d.nomor)], ["Sifat", "PENTING"], ["Lampiran", "1 set"], ["Perihal", "<b><u>Permohonan Bantuan</u></b>"]])}<p>Yth. Bupati ${tc(DESA.kab)}<br>di -<br><b><u>${DESA.kab}</u></b></p>
@@ -6597,6 +6595,7 @@ p{margin:2.5mm 0;text-align:justify}.ind{text-indent:12mm}.kanan{text-align:righ
 \x3c/style>\x3c/head>\x3cbody><div class="pbar"><b>${j}</b><span></span><button onclick="window.print()">Cetak / Simpan PDF</button><button onclick="window.close()">Tutup</button></div>${isi}\x3c/body>\x3c/html>`);
   w.document.close();
 }
+{ const asli = evIn; evIn = (k, f, v) => { asli(k, f, v); if (k !== "mrb" || !$("#lpTg")) return; const d = lpData(); $("#lpTg").value = d.tgl; $("#lpJm").value = d.jam; $("#lpTp").value = d.tempat; if (!lpF().tglSurat) $("#lpTs").value = d.tglSurat; }; }
 { const asli = evView; evView = k => asli(k) + (k === "mrb" && ADMIN ? lpPanel() : ""); }
 </script>
 </body>
