@@ -926,10 +926,10 @@ const BZ = { jobs: new Map(), t: 0, el: null, klik: false };
 const BZ_TULIS = /^(save|delete|pindah|buat|salin|hapus|ganti|usulSetStatus|usulDusunSave|dhUpload|dhDelete|scan(Folder|Move|Item)|bpjs(Save|Delete)|siltap(Save|Delete)|rakSave|ops(Save|Delete))/;
 // klik tombol = splash penuh; simpan otomatis saat mengetik = indikator kecil di pojok
 document.addEventListener("click", e => { if (e.target.closest && e.target.closest("button,.btn")) BZ.klik = true; }, true);
-["input", "change", "keydown"].forEach(n => document.addEventListener(n, e => { BZ.klik = !!e.target && e.target.type === "file"; }, true));
+["input", "change", "keydown"].forEach(n => document.addEventListener(n, e => { BZ.klik = false; }, true));
 function bzStart(fn) {
   const id = {}, teks = /delete|hapus|FileDel/i.test(fn) ? "Menghapus\u2026" : /upload|ItemFile$/i.test(fn) ? "Mengunggah\u2026" : "Menyimpan\u2026";
-  BZ.jobs.set(id, { teks, penuh: BZ.klik || !/^(saveConfig|rakSave)$/.test(fn) });
+  BZ.jobs.set(id, { teks, penuh: !/^(saveFotoUsulan|deleteFotoUsulan|scanItemFile)$/.test(fn) && (BZ.klik || !/^(saveConfig|rakSave)$/.test(fn)) });
   if (!BZ.t) BZ.t = setInterval(bzDraw, 120);
   const selesai = () => { clearTimeout(batas); if (BZ.jobs.delete(id)) bzDraw(); };
   const batas = setTimeout(selesai, /Upload|ItemFile$/i.test(fn) ? 430000 : 120000);   // jaga-jaga bila server tidak pernah menjawab
@@ -4415,11 +4415,18 @@ async function scnItemSubmit() {
     if (!r || !r.id) { scnLoad(); throw new Error("Jawaban server tidak terbaca. Tutup formulir lalu periksa daftar."); }
     scnSet(r.rows); SCN_ED.id = r.id;   // bila unggah terhenti di tengah, Simpan berikutnya tidak membuat data ganda
     if (fd && !SCN_ED.up[key(fd)]) { st.innerHTML = scnOk("Mengunggah dokumen\u2026"); const u = isPdf ? await scnPdfData(fd, cp, st) : await scnFileData(fd, 2200); scnSet(await scnCall("scanItemFile", r.id, "dok", u.name, u.mime, u.b64)); SCN_ED.up[key(fd)] = 1; }
-    for (let i = 0; i < ps.length; i++) {
-      if (SCN_ED.up[key(ps[i])]) continue;
-      st.innerHTML = scnOk("Mengunggah foto " + (i + 1) + " dari " + ps.length + "\u2026");
-      const u = await scnFileData(ps[i], 1600); scnSet(await scnCall("scanItemFile", r.id, "foto", u.name, u.mime, u.b64)); SCN_ED.up[key(ps[i])] = 1;
-    }
+    const antre = ps.filter(f => !SCN_ED.up[key(f)]), total = antre.length, ed = SCN_ED;
+    let selesai = 0, banyak = -1, salah = null;
+    const kabar = () => st.innerHTML = scnOk("Mengunggah foto " + selesai + " dari " + total + "\u2026");
+    if (total) kabar();
+    const pekerja = async () => { let f; while (!salah && (f = antre.shift())) { try {
+      const u = await scnFileData(f, 1600), rows = await scnCall("scanItemFile", r.id, "foto", u.name, u.mime, u.b64);
+      ed.up[key(f)] = 1; selesai++; kabar();
+      const n = (((rows.rows || rows).find(y => y.id === r.id) || {}).foto || []).length;
+      if (n > banyak) { banyak = n; scnSet(rows.rows || rows); }   // jawaban bisa datang tidak berurutan
+    } catch (e) { salah = e; } } };
+    await Promise.all([pekerja(), pekerja(), pekerja()]);
+    if (salah) throw salah;
     SCN_ED = null; $("#dlg").close(); toast("Tersimpan"); render();
   } catch (e) { st.className = "sc-st er"; st.textContent = scnErr(e); toast(scnErr(e)); b.disabled = false; render(); }
 }
@@ -6445,7 +6452,7 @@ const lpU = () => lsRows("lpu_" + yr), lpF = () => lsRows("lpf_" + yr)[0] || {};
 let LPF = { lama: [], baru: [], buang: [] };
 const lpSrv = (fn, args) => new Promise((ok, no) => GR.withSuccessHandler(ok).withFailureHandler(no)[fn](...args, TOK));
 /* Foto proposal disimpan di memori setelah sekali diambil, dan diambil beberapa usulan sekaligus */
-const LP_C = new Map();
+const LP_C = new Map(), LP_NAIK = new Map();   // LP_NAIK: foto yang masih diunggah
 function lpAmbil(ids) {
   const perlu = ids.filter(id => !LP_C.has(id));
   if (perlu.length) {
@@ -6503,6 +6510,7 @@ function lpSimpanF() {
 }
 function lpEdit(id) {
   if (!ADMIN) return toast("Login diperlukan");
+  if (LP_NAIK.has(id)) return toast("Foto usulan ini masih diunggah, tunggu sebentar");
   const u = lpU().find(x => x.id === id) || {};
   const dl = `<datalist id="lpKm">${LP_KAMUS.map(k => `<option value="${esc(k.n)}">`).join("")}</datalist>`;
   $("#dlg").innerHTML = `<div class="fm"><h2>${id ? "Ubah" : "Tambah"} usulan RKPD ${yr + 1}</h2>
@@ -6529,20 +6537,21 @@ async function lpSimpan(id) {
   const i = A.findIndex(x => x.id === o.id); if (i >= 0) { o.du = A[i].du; A[i] = o; } else A.push(o);
   o.foto = LPF.lama.map(x => x.id);
   if (!lsOk(A)) return;
-  const btn = $("#lpSbtn"), S = LPF, th = yr;
-  if (btn.disabled) return;
-  btn.disabled = true;
-  try {
-    while (S.baru.length) {   // yang sudah terunggah dipindah ke "lama", jadi aman bila diulang
-      btn.textContent = "Mengunggah foto\u2026";
-      const fid = await lpSrv("saveFotoUsulan", [S.baru[0].split(",")[1], "usulan_" + o.id + "_" + Date.now() + ".jpg"]);
-      LP_C.set(fid, Promise.resolve(S.baru[0])); S.lama.push({ id: fid, src: S.baru.shift() }); o.foto.push(fid);
-    }
-  } catch (e) { btn.disabled = false; btn.textContent = "Simpan"; return toast("Gagal mengunggah foto: " + (e.message || e)); }
-  if (yr !== th) return toast("Tahun berubah, buka lagi usulannya lalu simpan");
-  $("#dlg").close(); lsSave("lpu_" + th, A, "Tersimpan");
-  S.buang.forEach(f => lpSrv("deleteFotoUsulan", [f]).catch(() => { }));
+  const baru = LPF.baru.slice(), buang = LPF.buang.slice(), th = yr;
+  if (baru.length) LP_NAIK.set(o.id, baru);
+  $("#dlg").close(); BZ.klik = false; lsSave("lpu_" + th, A, "Tersimpan");
+  buang.forEach(f => lpSrv("deleteFotoUsulan", [f]).catch(() => { }));
+  if (baru.length) lpUnggah(o.id, th, baru);
 }
+async function lpUnggah(id, th, baru) {
+  const hasil = await Promise.all(baru.map((u, i) => lpSrv("saveFotoUsulan", [u.split(",")[1], "usulan_" + id + "_" + Date.now() + "_" + i + ".jpg"]).then(fid => { LP_C.set(fid, Promise.resolve(u)); return fid; }, () => "")));
+  const ok = hasil.filter(Boolean), B = lsRows("lpu_" + th), r = B.find(x => x.id === id);
+  LP_NAIK.delete(id);
+  if (!r) ok.forEach(f => lpSrv("deleteFotoUsulan", [f]).catch(() => { }));
+  else { r.foto = [...(r.foto || []), ...ok]; BZ.klik = false; lsSave("lpu_" + th, B, "Foto usulan tersimpan"); }
+  if (ok.length < baru.length) toast((baru.length - ok.length) + " foto gagal diunggah, buka usulan lalu pilih lagi");
+}
+addEventListener("beforeunload", e => { if (LP_NAIK.size) { e.preventDefault(); e.returnValue = ""; } });
 function lpDel(id) { const u = lpU().find(x => x.id === id); if (u) lsAsk("lp", id, u.usulan); }
 function lpDelDo(id) { if (ADMIN) ((lpU().find(x => x.id === id) || {}).foto || []).forEach(f => lpSrv("deleteFotoUsulan", [f]).catch(() => { })); if (ADMIN) lsSave("lpu_" + yr, lpU().filter(x => x.id !== id), "Terhapus"); }
 function lpDariDu() {
@@ -6566,6 +6575,7 @@ async function lpCetak(apa) {
   w.document.write('<p style="font:16px sans-serif;padding:24px">Menyiapkan dokumen dan foto\u2026</p>');
   const { FT, gagal } = apa !== "daftar" ? await lpMuat(U) : { FT: {} };
   if (gagal) toast("Sebagian foto gagal dimuat");
+  LP_NAIK.forEach((a, id) => FT[id] = [...(FT[id] || []), ...a]);
   const logo = ($(".top .lg") || {}).src || "", t = d.tgl ? new Date(d.tgl + "T00:00:00") : null;
   const tg = t ? tglF(d.tgl) : titik, hr = t ? hariF(d.tgl) : titik, tgS = d.tglSurat ? tglF(d.tglSurat) : titik;
   const kop = `<div class="kop"><img src="${logo}" alt=""><div><b>PEMERINTAH KABUPATEN ${DESA.kab}</b><b>KECAMATAN ${DESA.kec}</b><b class="bsr">DESA ${DESA.desa}</b><i>${E(d.alamat)}</i></div></div><hr class="gs">`;
