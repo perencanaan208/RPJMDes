@@ -6461,10 +6461,12 @@ function lpAmbil(ids) {
   }
   return Promise.all(ids.map(id => LP_C.get(id)));
 }
+const LP_TITIK = { awal: "Titik Awal", tengah: "Titik Tengah", akhir: "Titik Akhir" };
+const lpKat = (u, fid, i) => (u.kat || {})[fid] || Object.keys(LP_TITIK)[i % 3];   // foto lama tanpa kategori dibagi menurut urutan
 async function lpMuat(U) {
   const antre = U.filter(u => (u.foto || []).length), FT = {};
   let gagal = false;
-  const pekerja = async () => { let u; while ((u = antre.shift())) { try { FT[u.id] = (await lpAmbil(u.foto)).filter(Boolean); } catch (e) { gagal = true; } } };
+  const pekerja = async () => { let u; while ((u = antre.shift())) { try { FT[u.id] = (await lpAmbil(u.foto)).map((src, i) => ({ src, k: lpKat(u, u.foto[i], i) })).filter(x => x.src); } catch (e) { gagal = true; } } };
   await Promise.all([pekerja(), pekerja(), pekerja(), pekerja()]);
   return { FT, gagal };
 }
@@ -6475,17 +6477,25 @@ const lpKecilkan = f => new Promise(ok => {
   im.src = url;
 });
 function lpFotoGambar() {
-  const el = $("#lpGal"); if (!el) return;
-  const n = LPF.lama.length + LPF.baru.length;
-  const kartu = (src, i, jenis) => `<span style="position:relative;display:inline-block">${src ? `<img src="${src}" alt="Foto ${i + 1}" style="width:96px;height:72px;object-fit:cover;border-radius:8px;border:1px solid var(--ln)">` : `<span style="display:grid;place-items:center;width:96px;height:72px;border:1px dashed var(--ln);border-radius:8px;font-size:12px">memuat\u2026</span>`}<button type="button" aria-label="Hapus foto" onclick="lpFotoBuang('${jenis}',${i})" style="position:absolute;top:-6px;right:-6px;width:22px;height:22px;border-radius:50%;border:0;background:#d93a3a;color:#fff;cursor:pointer;line-height:1">\u00d7</button></span>`;
-  el.innerHTML = LPF.lama.map((x, i) => kartu(x.src, i, "lama")).join("") + LPF.baru.map((x, i) => kartu(x, i, "baru")).join("");
-  $("#lpJml").textContent = n + " foto" + (n < 3 ? " (minimal 3: misalnya titik awal, tengah, akhir)" : "");
-  $("#lpJml").style.color = n < 3 ? "#c0392b" : "var(--pr)";
+  if (!$("#lpGal")) return;
+  const kartu = (x, jenis) => `<span style="position:relative;display:inline-block">${x[jenis === "lama" ? "src" : "u"] ? `<img src="${x[jenis === "lama" ? "src" : "u"]}" alt="Foto ${LP_TITIK[x.k]}" style="width:96px;height:72px;object-fit:cover;border-radius:8px;border:1px solid var(--ln)">` : `<span style="display:grid;place-items:center;width:96px;height:72px;border:1px dashed var(--ln);border-radius:8px;font-size:12px">memuat\u2026</span>`}<button type="button" aria-label="Hapus foto" onclick="lpFotoBuang('${jenis}',${LPF[jenis].indexOf(x)})" style="position:absolute;top:-6px;right:-6px;width:22px;height:22px;border-radius:50%;border:0;background:#d93a3a;color:#fff;cursor:pointer">\u00d7</button></span>`;
+  let kurang = 0;
+  Object.keys(LP_TITIK).forEach(k => {
+    const h = ["lama", "baru"].flatMap(j => LPF[j].filter(x => x.k === k).map(x => kartu(x, j)));
+    if (!h.length) kurang++;
+    $("#lpG_" + k).innerHTML = h.join("");
+  });
+  $("#lpJml").textContent = (LPF.lama.length + LPF.baru.length) + " foto" + (kurang ? " (isi minimal 1 foto untuk setiap titik)" : "");
+  $("#lpJml").style.color = kurang ? "#c0392b" : "var(--pr)";
 }
 function lpFotoBuang(jenis, i) { const x = LPF[jenis].splice(i, 1)[0]; if (jenis === "lama") LPF.buang.push(x.id); lpFotoGambar(); }
-async function lpFotoTambah(inp) {
+async function lpFotoTambah(inp, k) {
   const fs = [...inp.files]; inp.value = "";
-  for (const f of fs) { if (LPF.lama.length + LPF.baru.length >= 6) { toast("Maksimal 6 foto per usulan"); break; } const u = await lpKecilkan(f); if (u) LPF.baru.push(u); else toast("Satu foto tidak dapat diproses"); lpFotoGambar(); }
+  for (const f of fs) {
+    const u = await lpKecilkan(f); if (!u) { toast("Satu foto tidak dapat diproses"); continue; }
+    if ([...LPF.lama, ...LPF.baru].filter(x => x.k === k).length >= 2) { toast("Maksimal 2 foto untuk " + LP_TITIK[k]); break; }
+    LPF.baru.push({ u, k }); lpFotoGambar();
+  }
 }
 const lpData = () => {   // tanggal, jam, tempat, dan foto selalu mengikuti Musrenbangdes
   const s = evSt("mrb"), f = lpF(), tglSurat = f.tglSurat || s.tgl;
@@ -6522,13 +6532,14 @@ function lpEdit(id) {
   ${lsIn("lpKt", "Keterangan (kepemilikan aset)", u.ket, "Aset desa")}
   ${lsIn("lpPd", "Prioritas Daerah", u.prioritas)}
   <div class="g2">${lsIn("lpTm", "Tematik", u.tematik)}${lsIn("lpOp", "Perangkat Daerah teknis", u.opd)}</div>
-  <label>Foto lokasi kegiatan ber-tag koordinat (minimal 3, maksimal 6), menjadi lampiran proposal<input type="file" accept="image/*" multiple onchange="lpFotoTambah(this)"></label>
-  <div id="lpGal" style="display:flex;flex-wrap:wrap;gap:10px"></div><small id="lpJml"></small>
+  <b>Foto lokasi kegiatan ber-tag koordinat (lampiran proposal)</b>
+  ${Object.entries(LP_TITIK).map(([k, n]) => `<label>Foto ${n} (maksimal 2)<input type="file" accept="image/*" multiple onchange="lpFotoTambah(this,'${k}')"></label><div id="lpG_${k}" style="display:flex;flex-wrap:wrap;gap:10px"></div>`).join("")}
+  <div id="lpGal"></div><small id="lpJml"></small>
   <div class="act"><button class="btn g" onclick="$('#dlg').close()">Batal</button><button class="btn" id="lpSbtn" onclick="lpSimpan('${id || ""}')">Simpan</button></div></div>`;
   $("#dlg").showModal();
-  LPF = { lama: (u.foto || []).map(f => ({ id: f, src: "" })), baru: [], buang: [] };
+  LPF = { lama: (u.foto || []).map((f, i) => ({ id: f, src: "", k: lpKat(u, f, i) })), baru: [], buang: [] };
   lpFotoGambar();
-  if (LPF.lama.length) { const S = LPF; lpSrv("ambilFotoUsulan", [S.lama.map(x => x.id)]).then(a => { u.foto.forEach((f, i) => { const x = S.lama.find(y => y.id === f); if (x) x.src = a[i] || ""; }); if (S === LPF) lpFotoGambar(); }).catch(() => toast("Foto lama gagal dimuat")); }
+  if (LPF.lama.length) { const S = LPF; lpAmbil(S.lama.map(x => x.id)).then(a => { u.foto.forEach((f, i) => { const x = S.lama.find(y => y.id === f); if (x) x.src = a[i] || ""; }); if (S === LPF) lpFotoGambar(); }).catch(() => toast("Foto lama gagal dimuat")); }
 }
 function lpIsi() { const k = LP_KAMUS.find(x => x.n === $("#lpUs").value); if (k) { $("#lpPd").value = k.p; $("#lpTm").value = k.t; $("#lpOp").value = k.o; } }
 async function lpSimpan(id) {
@@ -6536,6 +6547,7 @@ async function lpSimpan(id) {
   const A = lpU(), o = { id: id || lsId("L"), usulan: v("lpUs"), masalah: v("lpMs"), uraian: v("lpUr"), volume: v("lpVl"), biaya: dig($("#lpBy").value), koordinat: v("lpKo"), alamat: v("lpAm"), ket: v("lpKt"), prioritas: v("lpPd"), tematik: v("lpTm"), opd: v("lpOp") };
   const i = A.findIndex(x => x.id === o.id); if (i >= 0) { o.du = A[i].du; A[i] = o; } else A.push(o);
   o.foto = LPF.lama.map(x => x.id);
+  o.kat = Object.fromEntries(LPF.lama.map(x => [x.id, x.k]));
   if (!lsOk(A)) return;
   const baru = LPF.baru.slice(), buang = LPF.buang.slice(), th = yr;
   if (baru.length) LP_NAIK.set(o.id, baru);
@@ -6544,11 +6556,14 @@ async function lpSimpan(id) {
   if (baru.length) lpUnggah(o.id, th, baru);
 }
 async function lpUnggah(id, th, baru) {
-  const hasil = await Promise.all(baru.map((u, i) => lpSrv("saveFotoUsulan", [u.split(",")[1], "usulan_" + id + "_" + Date.now() + "_" + i + ".jpg"]).then(fid => { LP_C.set(fid, Promise.resolve(u)); return fid; }, () => "")));
+  const hasil = await Promise.all(baru.map((x, i) => lpSrv("saveFotoUsulan", [x.u.split(",")[1], "usulan_" + id + "_" + Date.now() + "_" + i + ".jpg"]).then(fid => { LP_C.set(fid, Promise.resolve(x.u)); return fid; }, () => "")));
   const ok = hasil.filter(Boolean), B = lsRows("lpu_" + th), r = B.find(x => x.id === id);
   LP_NAIK.delete(id);
   if (!r) ok.forEach(f => lpSrv("deleteFotoUsulan", [f]).catch(() => { }));
-  else { r.foto = [...(r.foto || []), ...ok]; BZ.klik = false; lsSave("lpu_" + th, B, "Foto usulan tersimpan"); }
+  else {
+    const kat = Object.fromEntries((r.foto || []).map((f, i) => [f, lpKat(r, f, i)]));
+    hasil.forEach((f, i) => { if (f) kat[f] = baru[i].k; });
+    r.foto = [...(r.foto || []), ...ok]; r.kat = kat; BZ.klik = false; lsSave("lpu_" + th, B, "Foto usulan tersimpan"); }
   if (ok.length < baru.length) toast((baru.length - ok.length) + " foto gagal diunggah, buka usulan lalu pilih lagi");
 }
 addEventListener("beforeunload", e => { if (LP_NAIK.size) { e.preventDefault(); e.returnValue = ""; } });
@@ -6575,7 +6590,7 @@ async function lpCetak(apa) {
   w.document.write('<p style="font:16px sans-serif;padding:24px">Menyiapkan dokumen dan foto\u2026</p>');
   const { FT, gagal } = apa !== "daftar" ? await lpMuat(U) : { FT: {} };
   if (gagal) toast("Sebagian foto gagal dimuat");
-  LP_NAIK.forEach((a, id) => FT[id] = [...(FT[id] || []), ...a]);
+  LP_NAIK.forEach((a, id) => FT[id] = [...(FT[id] || []), ...a.map(x => ({ src: x.u, k: x.k }))]);
   const logo = ($(".top .lg") || {}).src || "", t = d.tgl ? new Date(d.tgl + "T00:00:00") : null;
   const tg = t ? tglF(d.tgl) : titik, hr = t ? hariF(d.tgl) : titik, tgS = d.tglSurat ? tglF(d.tglSurat) : titik;
   const kop = `<div class="kop"><img src="${logo}" alt=""><div><b>PEMERINTAH KABUPATEN ${DESA.kab}</b><b>KECAMATAN ${DESA.kec}</b><b class="bsr">DESA ${DESA.desa}</b><i>${E(d.alamat)}</i></div></div><hr class="gs">`;
@@ -6601,7 +6616,7 @@ async function lpCetak(apa) {
   const proposal = U.map(u => pg(kop + `<p class="kanan">${D}, ${tgS}</p>${kv([["Nomor", E(d.nomor)], ["Sifat", "PENTING"], ["Lampiran", "1 set"], ["Perihal", "<b><u>Permohonan Bantuan</u></b>"]])}<p>Yth. Bupati ${tc(DESA.kab)}<br>di -<br><b><u>${DESA.kab}</u></b></p>
     <p class="ind">Berkenaan hasil Musrenbang RKPD Kabupaten ${tc(DESA.kab)} Tahun ${th} tingkat Desa ${D} Kecamatan ${K}${u.masalah ? ", serta adanya permasalahan " + E(u.masalah.toLowerCase()) : ""}, kami bermaksud mengajukan permohonan bantuan sebagai berikut:</p>
     ${kv([["Prioritas Daerah", E(u.prioritas)], ["Tematik", E(u.tematik)], ["Usulan Kegiatan", E(u.usulan)], ["Pengusul", "Kepala Desa " + D + " (" + E(kades) + ")"], ["Uraian Kegiatan", E(u.uraian)], ["Volume", E(u.volume)], ["Anggaran", u.biaya ? "Rp " + num(u.biaya) : ""], ["Lokasi/Alamat", E(u.alamat)], ["Titik Koordinat Lokasi", E(u.koordinat)], ["Foto Lokasi", "Terlampir"]])}
-    <p class="ind">Demikian proposal ini kami sampaikan, untuk menjadikan periksa dan atas perkenannya kami sampaikan terima kasih.</p>${ttd("", "KEPALA DESA " + DESA.desa, kades)}<p class="tbs"><u>Tembusan:</u><br>1. Kepala Bapperida Kab. ${tc(DESA.kab)};<br>2. Kepala ${E(u.opd || "Perangkat Daerah terkait")};<br>3. Camat ${K}.</p>`) + ((FT[u.id] || []).length ? pg(`<p><b>Lampiran Proposal</b></p><h3>FOTO LOKASI KEGIATAN<br>${E(String(u.usulan).toUpperCase())}</h3>${kv([["Uraian", E(u.uraian)], ["Lokasi", E(u.alamat)], ["Titik Koordinat", E(u.koordinat)]])}<div class="ft">${FT[u.id].map((f, i) => `<div><img src="${f}" alt="Foto ${i + 1}"></div>`).join("")}</div>`) : "")).join("");
+    <p class="ind">Demikian proposal ini kami sampaikan, untuk menjadikan periksa dan atas perkenannya kami sampaikan terima kasih.</p>${ttd("", "KEPALA DESA " + DESA.desa, kades)}<p class="tbs"><u>Tembusan:</u><br>1. Kepala Bapperida Kab. ${tc(DESA.kab)};<br>2. Kepala ${E(u.opd || "Perangkat Daerah terkait")};<br>3. Camat ${K}.</p>`) + ((FT[u.id] || []).length ? pg(`<p><b>Lampiran Proposal</b></p><h3>FOTO LOKASI KEGIATAN<br>${E(String(u.usulan).toUpperCase())}</h3>${kv([["Uraian", E(u.uraian)], ["Lokasi", E(u.alamat)], ["Titik Koordinat", E(u.koordinat)]])}<div class="ft">${Object.keys(LP_TITIK).flatMap(k => FT[u.id].filter(x => x.k === k)).map(x => `<figure style="margin:0;text-align:center;break-inside:avoid"><div style="${FT[u.id].length > 4 ? "height:60mm" : ""}"><img src="${x.src}" alt="Foto ${LP_TITIK[x.k]}"></div><figcaption><b>Foto ${LP_TITIK[x.k]}</b></figcaption></figure>`).join("")}</div>`) : "")).join("");
   const isi = apa === "daftar" ? daftar : apa === "proposal" ? proposal : cover + antar + ba + lamp1 + lamp2 + daftar + proposal, j = `Laporan Musrenbang RKPD ${th} Desa ${D}`;
   w.document.open();
   w.document.write(`\x3c!DOCTYPE html>\x3chtml lang="id">\x3chead><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${j}</title>\x3cstyle>
