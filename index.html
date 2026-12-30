@@ -1145,7 +1145,7 @@ const APB = ["pend", "pemb", "bel", "rak", "rgk", "apbd", "l1a", "l1b", "l1c", "
 const SOSY = ["sbp", "sbm", "mrp", "bpjs", "siltap", "ops"];   // Sosialisasi dan Realisasi APBDes: memakai pilihan Tahun Anggaran yang sama dengan menu APBDes (ada tahun 2027, di luar periode RPJMDes)
 const APY = v => APB.includes(v) || SOSY.includes(v);
 let yrA = 2027, yrR = null;   // yrA = tahun anggaran APBDes, yrR = tahun RPJMDes/RKPDes yang sedang dipilih
-const TH0 = ["mrb", "dur"];   // halaman ini juga menyediakan tahun sebelum periode RPJMDes (2027), untuk usulan RKPD tahun pertama periode
+const TH0 = ["mrb", "dur", "bpa"];   // halaman ini juga menyediakan tahun sebelum periode RPJMDes (2027), untuk usulan RKPD tahun pertama periode
 function setView(k) {
   const was = APY(view), will = APY(k);
   if (!was && !yrs.includes(yr) && !TH0.includes(k)) yr = yrs[0];
