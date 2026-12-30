@@ -3331,7 +3331,7 @@ function durView() {
     const L = A.filter(x => +x.bid === g), n = Math.max(L.length, 1);
     for (let i = 0; i < n; i++) {
       const r = L[i];
-      h += "<tr>" + (i ? "" : `<td rowspan="${n}" style="text-align:center">${g + 1}</td><td rowspan="${n}">${esc(nm)}</td>`)
+      h += "<tr>" + (i ? "" : `<td rowspan="${n}" style="text-align:center">${g + 1}</td><td rowspan="${n}">${esc(nm)}${ad ? `<div class="no" style="margin-top:6px"><button class="ib" title="Tambah kegiatan di bidang ini" aria-label="Tambah kegiatan di bidang ${esc(nm)}" onclick="durTambah(${g})"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button></div>` : ""}</td>`)
         + (r ? `<td style="text-align:center">${i + 1}</td><td>${esc(r.jenis)}</td><td style="text-align:center">${esc(r.sdgs)}</td><td>${esc(r.eks)}</td><td>${esc(r.lokasi)}</td><td>${esc(r.volume)}</td><td>${esc(r.sasaran)}</td><td>${esc(r.waktu)}</td><td class="n">${+r.biaya ? num(r.biaya) : ""}</td><td>${esc(r.sumber)}</td>` : "<td>&nbsp;</td>" + "<td></td>".repeat(9))
         + (ad ? (r ? lsBtn("dur", r.id) : '<td class="no"></td>') : "") + "</tr>";
     }
@@ -3353,6 +3353,7 @@ function durEdit(id) {
   <div class="act"><button class="btn g" onclick="$('#dlg').close()">Batal</button><button class="btn" onclick="durSave('${id || ""}')">Simpan</button></div></div>`;
   $("#dlg").showModal();
 }
+function durTambah(g) { durEdit(); const b = $("#duB"); if (b && $("#dlg").open) b.value = g; }
 function durSave(id) {
   const jenis = cl($("#duJ").value); if (!jenis) return toast("Jenis kegiatan wajib diisi");
   const A = durRows(), o = { id: id || lsId("U"), bid: +$("#duB").value, jenis, sdgs: cl($("#duS").value), eks: cl($("#duE").value), lokasi: cl($("#duL").value), volume: cl($("#duV").value), sasaran: cl($("#duZ").value), waktu: cl($("#duW").value), biaya: dig($("#duP").value), sumber: cl($("#duK").value) };
