@@ -6581,16 +6581,13 @@ function lpBilang(n) {
   if (n < 12) return s[n]; if (n < 20) return s[n - 10] + " Belas"; if (n < 100) return (s[Math.floor(n / 10)] + " Puluh " + s[n % 10]).trim();
   if (n >= 2000 && n < 3000) return ("Dua Ribu " + lpBilang(n - 2000)).trim(); return String(n);
 }
+const lpKartu = L => Object.keys(LP_TITIK).flatMap(k => L.filter(x => x.k === k)).map(x => `<figure style="margin:0;text-align:center;break-inside:avoid"><div style="${L.length > 4 ? "height:60mm" : ""}"><img src="${x.src}" alt="Foto ${LP_TITIK[x.k]}"></div><figcaption><b>Foto ${LP_TITIK[x.k]}</b></figcaption></figure>`).join("");
 async function lpCetak(apa) {
   if (!ADMIN) return toast("Login diperlukan");
   const U = lpU(), d = lpData(), th = yr + 1, E = esc, D = tc(DESA.desa), K = tc(DESA.kec), kades = tn(DESA.kades), titik = "................";
   if (apa !== "semua" && !U.length) return toast("Belum ada usulan");
   const w = window.open("", "_blank");
   if (!w) return toast("Izinkan pop-up agar PDF bisa dibuka di tab baru");
-  w.document.write('<p style="font:16px sans-serif;padding:24px">Menyiapkan dokumen dan foto\u2026</p>');
-  const { FT, gagal } = apa !== "daftar" ? await lpMuat(U) : { FT: {} };
-  if (gagal) toast("Sebagian foto gagal dimuat");
-  LP_NAIK.forEach((a, id) => FT[id] = [...(FT[id] || []), ...a.map(x => ({ src: x.u, k: x.k }))]);
   const logo = ($(".top .lg") || {}).src || "", t = d.tgl ? new Date(d.tgl + "T00:00:00") : null;
   const tg = t ? tglF(d.tgl) : titik, hr = t ? hariF(d.tgl) : titik, tgS = d.tglSurat ? tglF(d.tglSurat) : titik;
   const kop = `<div class="kop"><img src="${logo}" alt=""><div><b>PEMERINTAH KABUPATEN ${DESA.kab}</b><b>KECAMATAN ${DESA.kec}</b><b class="bsr">DESA ${DESA.desa}</b><i>${E(d.alamat)}</i></div></div><hr class="gs">`;
@@ -6616,7 +6613,7 @@ async function lpCetak(apa) {
   const proposal = U.map(u => pg(kop + `<p class="kanan">${D}, ${tgS}</p>${kv([["Nomor", E(d.nomor)], ["Sifat", "PENTING"], ["Lampiran", "1 set"], ["Perihal", "<b><u>Permohonan Bantuan</u></b>"]])}<p>Yth. Bupati ${tc(DESA.kab)}<br>di -<br><b><u>${DESA.kab}</u></b></p>
     <p class="ind">Berkenaan hasil Musrenbang RKPD Kabupaten ${tc(DESA.kab)} Tahun ${th} tingkat Desa ${D} Kecamatan ${K}${u.masalah ? ", serta adanya permasalahan " + E(u.masalah.toLowerCase()) : ""}, kami bermaksud mengajukan permohonan bantuan sebagai berikut:</p>
     ${kv([["Prioritas Daerah", E(u.prioritas)], ["Tematik", E(u.tematik)], ["Usulan Kegiatan", E(u.usulan)], ["Pengusul", "Kepala Desa " + D + " (" + E(kades) + ")"], ["Uraian Kegiatan", E(u.uraian)], ["Volume", E(u.volume)], ["Anggaran", u.biaya ? "Rp " + num(u.biaya) : ""], ["Lokasi/Alamat", E(u.alamat)], ["Titik Koordinat Lokasi", E(u.koordinat)], ["Foto Lokasi", "Terlampir"]])}
-    <p class="ind">Demikian proposal ini kami sampaikan, untuk menjadikan periksa dan atas perkenannya kami sampaikan terima kasih.</p>${ttd("", "KEPALA DESA " + DESA.desa, kades)}<p class="tbs"><u>Tembusan:</u><br>1. Kepala Bapperida Kab. ${tc(DESA.kab)};<br>2. Kepala ${E(u.opd || "Perangkat Daerah terkait")};<br>3. Camat ${K}.</p>`) + ((FT[u.id] || []).length ? pg(`<p><b>Lampiran Proposal</b></p><h3>FOTO LOKASI KEGIATAN<br>${E(String(u.usulan).toUpperCase())}</h3>${kv([["Uraian", E(u.uraian)], ["Lokasi", E(u.alamat)], ["Titik Koordinat", E(u.koordinat)]])}<div class="ft">${Object.keys(LP_TITIK).flatMap(k => FT[u.id].filter(x => x.k === k)).map(x => `<figure style="margin:0;text-align:center;break-inside:avoid"><div style="${FT[u.id].length > 4 ? "height:60mm" : ""}"><img src="${x.src}" alt="Foto ${LP_TITIK[x.k]}"></div><figcaption><b>Foto ${LP_TITIK[x.k]}</b></figcaption></figure>`).join("")}</div>`) : "")).join("");
+    <p class="ind">Demikian proposal ini kami sampaikan, untuk menjadikan periksa dan atas perkenannya kami sampaikan terima kasih.</p>${ttd("", "KEPALA DESA " + DESA.desa, kades)}<p class="tbs"><u>Tembusan:</u><br>1. Kepala Bapperida Kab. ${tc(DESA.kab)};<br>2. Kepala ${E(u.opd || "Perangkat Daerah terkait")};<br>3. Camat ${K}.</p>`) + ((u.foto || []).length || LP_NAIK.has(u.id) ? pg(`<p><b>Lampiran Proposal</b></p><h3>FOTO LOKASI KEGIATAN<br>${E(String(u.usulan).toUpperCase())}</h3>${kv([["Uraian", E(u.uraian)], ["Lokasi", E(u.alamat)], ["Titik Koordinat", E(u.koordinat)]])}<div class="ft" id="ft_${u.id}"><p>Memuat foto\u2026</p></div>`) : "")).join("");
   const isi = apa === "daftar" ? daftar : apa === "proposal" ? proposal : cover + antar + ba + lamp1 + lamp2 + daftar + proposal, j = `Laporan Musrenbang RKPD ${th} Desa ${D}`;
   w.document.open();
   w.document.write(`\x3c!DOCTYPE html>\x3chtml lang="id">\x3chead><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${j}</title>\x3cstyle>
@@ -6633,8 +6630,21 @@ p{margin:2.5mm 0;text-align:justify}.ind{text-indent:12mm}.kanan{text-align:righ
 .ft{display:grid;grid-template-columns:1fr 1fr;gap:6mm}.ft div{height:70mm;border:1px solid #000;display:flex;align-items:center;justify-content:center;overflow:hidden}.ft img{width:100%;height:100%;object-fit:contain}
 @media screen and (max-width:830px){.pg{zoom:.45}}
 @media print{body{background:#fff}.pbar{display:none}.pg,.pg.land{margin:0;padding:0 .5mm;width:173mm;min-height:0}.pg.land{width:272mm}}
-\x3c/style>\x3c/head>\x3cbody><div class="pbar"><b>${j}</b><span></span><button onclick="window.print()">Cetak / Simpan PDF</button><button onclick="window.close()">Tutup</button></div>${isi}\x3c/body>\x3c/html>`);
+\x3c/style>\x3c/head>\x3cbody><div class="pbar"><b>${j}</b><span></span><button id="pb" onclick="window.print()">Cetak / Simpan PDF</button><button onclick="window.close()">Tutup</button></div>${isi}\x3c/body>\x3c/html>`);
   w.document.close();
+  if (apa === "daftar") return;
+  // dokumen sudah tampil; foto menyusul, tombol cetak aktif setelah foto lengkap
+  const pb = w.document.getElementById("pb");
+  if (pb) { pb.disabled = true; pb.textContent = "Memuat foto\u2026"; }
+  const { FT, gagal } = await lpMuat(U);
+  if (gagal) toast("Sebagian foto gagal dimuat");
+  if (w.closed) return;
+  U.forEach(u => {
+    const el = w.document.getElementById("ft_" + u.id); if (!el) return;
+    const L = [...(FT[u.id] || []), ...(LP_NAIK.get(u.id) || []).map(x => ({ src: x.u, k: x.k }))];
+    el.innerHTML = L.length ? lpKartu(L) : "<p>Foto gagal dimuat. Tutup tab ini lalu cetak lagi.</p>";
+  });
+  if (pb) { pb.disabled = false; pb.textContent = "Cetak / Simpan PDF"; }
 }
 { const asli = evIn; evIn = (k, f, v) => { asli(k, f, v); if (k !== "mrb" || !$("#lpTg")) return; const d = lpData(); $("#lpTg").value = d.tgl; $("#lpJm").value = d.jam; $("#lpTp").value = d.tempat; if (!lpF().tglSurat) $("#lpTs").value = d.tglSurat; }; }
 { const asli = evView; evView = k => { if (k !== "mrb" || !ADMIN) return asli(k); setTimeout(() => lpMuat(lpU())); return asli(k) + lpPanel(); }; }
