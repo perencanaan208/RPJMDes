@@ -6690,5 +6690,33 @@ p{margin:2.5mm 0;text-align:justify}.ind{text-indent:12mm}.kanan{text-align:righ
 { const asli = evIn; evIn = (k, f, v) => { asli(k, f, v); if (k !== "mrb" || !$("#lpTg")) return; const d = lpData(); $("#lpTg").value = d.tgl; $("#lpJm").value = d.jam; $("#lpTp").value = d.tempat; if (!lpF().tglSurat) $("#lpTs").value = d.tglSurat; }; }
 { const asli = evView; evView = k => { if (k !== "mrb" || !ADMIN) return asli(k); setTimeout(() => lpMuat(lpU())); return asli(k) + lpPanel(); }; }
 </script>
+<style>
+/* Saat halaman digulir, tombol aksi tetap melayang di bawah kop */
+.melayang{position:fixed;z-index:15;display:none;flex-wrap:wrap;justify-content:flex-end;gap:8px;max-width:calc(100vw - 16px);padding:8px;border-radius:18px;border:1px solid var(--ln);background:rgba(255,255,255,.92);backdrop-filter:blur(8px);box-shadow:0 8px 24px rgba(0,0,0,.15)}
+.melayang .btn{min-height:40px}
+@media print{.melayang{display:none!important}}
+</style>
+<script>
+(() => {
+  const bar = document.createElement("div"); bar.className = "melayang no"; document.body.appendChild(bar);
+  let isi = "", antre = 0;
+  const atur = () => {
+    antre = 0;
+    const t = [...document.querySelectorAll("main .tools.no")].find(x => x.offsetParent && x.querySelector(":scope > .btn"));
+    const kop = document.querySelector(".top"), atas = Math.max(kop ? kop.getBoundingClientRect().bottom : 0, 0);
+    const tombol = t ? [...t.querySelectorAll(":scope > .btn")] : [];
+    if (!tombol.length || tombol[tombol.length - 1].getBoundingClientRect().bottom > atas) { bar.style.display = "none"; return; }
+    const baru = tombol.map(b => b.outerHTML).join("");
+    if (baru !== isi) bar.innerHTML = isi = baru;
+    bar.style.display = "flex";
+    bar.style.top = atas + 8 + "px";
+    bar.style.right = Math.max(document.documentElement.clientWidth - t.getBoundingClientRect().right, 8) + "px";
+  };
+  const minta = () => { if (!antre) antre = requestAnimationFrame(atur); };
+  addEventListener("scroll", minta, true);
+  addEventListener("resize", minta);
+  new MutationObserver(minta).observe(document.querySelector("main"), { childList: true, subtree: true });
+})();
+</script>
 </body>
 </html>
