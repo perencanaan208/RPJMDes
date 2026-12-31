@@ -2425,7 +2425,8 @@ function bDanaChg() { const cur = $("#bz").value; $("#bz").innerHTML = bSrcHtml(
 function bCalc() {
   const jm = (+$("#bv").value || 0) * dig($("#bh").value), src = $("#bz").value, d = $("#bd").value === "SL" ? "SL" : "TB", lb = srcLbl(src, d), sisa = availD(src, d) - spentD(src, d, $("#bid").value);
   $("#bj").textContent = "Jumlah: " + rp(jm);
-  $("#bsi").innerHTML = `Sisa dana ${lb}: <b style="color:${sisa - jm < 0 ? "var(--dn)" : "var(--pr)"}">${rp(sisa)}</b>${sisa - jm < 0 ? `<br><span style="color:var(--dn)">Kekurangan anggaran: <b>${rp(jm - sisa)}</b> (belanja melebihi dana ${lb})</span>` : ""}`;
+  const akhir = sisa - jm;
+  $("#bsi").innerHTML = `Sisa dana ${lb}: <b style="color:${akhir < 0 ? "var(--dn)" : "var(--pr)"}">${rp(Math.max(akhir, 0))}</b><br><small>Dana tersedia ${rp(sisa)} dikurangi belanja ini ${rp(jm)}</small>${akhir < 0 ? `<br><span style="color:var(--dn)">Kekurangan anggaran: <b>${rp(-akhir)}</b> (belanja melebihi dana ${lb})</span>` : ""}`;
 }
 async function bSave(id) {
   const k = $("#bg").value, sk = $("#bk").value.trim(), u = $("#bu").value.trim(), v = +$("#bv").value || 0, hs = dig($("#bh").value), src = $("#bz").value, d = $("#bd").value === "SL" ? "SL" : "TB", jm = v * hs;
