@@ -159,13 +159,13 @@ dialog#dlgK::backdrop{background:rgba(15,40,34,.38);-webkit-backdrop-filter:blur
 .tools{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
 .tools .sp{flex:1}
 /* Bilah tombol menu: versi, lalu filter, lalu tombol aksi */
-.tools.no{background:var(--sf);border:1px solid var(--ln);border-radius:14px;padding:12px;row-gap:10px}
+.tools.no{background:var(--sf);border:1px solid var(--ln);border-radius:14px;padding:12px;row-gap:10px;justify-content:flex-end}
 .tools.no .btn{min-height:42px}
 .tools.no>select,.tools.no>input[type=search],.tools.no>input[type=text]{order:1;flex:1 1 210px;width:auto!important;min-width:0;max-width:100%!important;min-height:42px}
 .tools.no:has(>select,>input[type=search],>input[type=text])::after{content:"";order:2;flex-basis:100%;border-top:1px solid var(--ln)}
-.tools.no>.btn{order:3}
+.tools.no>small{order:3;margin-right:auto}
 .tools.no>.sp{order:4}
-.tools.no>small{order:5}
+.tools.no>.btn{order:5}
 .tools.no:has(>.vbar)>select:first-child{order:-3;flex:0 0 auto}
 .tools.no>.vbar{order:-2;display:flex;flex-wrap:wrap;gap:8px;flex:1 1 auto}
 .tools.no:has(>.vbar)::before{content:"";order:-1;flex-basis:100%;border-top:1px solid var(--ln)}
@@ -6689,28 +6689,6 @@ p{margin:2.5mm 0;text-align:justify}.ind{text-indent:12mm}.kanan{text-align:righ
 }
 { const asli = evIn; evIn = (k, f, v) => { asli(k, f, v); if (k !== "mrb" || !$("#lpTg")) return; const d = lpData(); $("#lpTg").value = d.tgl; $("#lpJm").value = d.jam; $("#lpTp").value = d.tempat; if (!lpF().tglSurat) $("#lpTs").value = d.tglSurat; }; }
 { const asli = evView; evView = k => { if (k !== "mrb" || !ADMIN) return asli(k); setTimeout(() => lpMuat(lpU())); return asli(k) + lpPanel(); }; }
-</script>
-<style>
-/* Tombol Tambah dan Cetak melayang di sisi kanan */
-.fab{position:fixed;right:14px;top:50%;transform:translateY(-50%);z-index:30;display:flex;flex-direction:column;gap:8px;width:170px;max-height:80vh;overflow:auto}
-.fab .btn{width:100%;min-height:44px;justify-content:center;box-shadow:0 4px 14px rgba(0,0,0,.16)}
-.fab .btn.g{background:var(--sf)}
-@media (min-width:901px){main:has(.fab){padding-right:198px!important}}
-@media (max-width:900px){.fab{top:auto;transform:none;left:8px;right:8px;width:auto;bottom:calc(var(--bh,64px) + 10px + env(safe-area-inset-bottom,0px));flex-direction:row;overflow-x:auto}.fab .btn{flex:1 0 auto;width:auto}main:has(.fab){padding-bottom:150px!important}}
-@media print{.fab{display:none!important}}
-</style>
-<script>
-(() => {
-  const pindah = () => {
-    const tombol = [...document.querySelectorAll("main .tools.no > .btn")].filter(b => /^\s*\+|Tambah|Cetak/i.test(b.textContent) && !/rancangan/i.test(b.textContent));
-    if (!tombol.length) return;
-    let f = document.querySelector("main .fab");
-    if (!f) { f = document.createElement("div"); f.className = "fab"; tombol[0].parentNode.appendChild(f); }
-    tombol.forEach(b => f.appendChild(b));
-  };
-  new MutationObserver(pindah).observe(document.body, { childList: true, subtree: true });
-  pindah();
-})();
 </script>
 </body>
 </html>
