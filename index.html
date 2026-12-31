@@ -158,6 +158,18 @@ dialog#dlgK::backdrop{background:rgba(15,40,34,.38);-webkit-backdrop-filter:blur
 @media (prefers-reduced-motion:reduce){.hm *:not(.ktk-t){transition:none!important;transform:none!important}}
 .tools{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
 .tools .sp{flex:1}
+/* Bilah tombol menu: versi, lalu filter, lalu tombol aksi */
+.tools.no{background:var(--sf);border:1px solid var(--ln);border-radius:14px;padding:12px;row-gap:10px}
+.tools.no .btn{min-height:42px}
+.tools.no>select,.tools.no>input[type=search],.tools.no>input[type=text]{order:1;flex:1 1 210px;width:auto!important;min-width:0;max-width:100%!important;min-height:42px}
+.tools.no:has(>select,>input[type=search],>input[type=text])::after{content:"";order:2;flex-basis:100%;border-top:1px solid var(--ln)}
+.tools.no>.btn{order:3}
+.tools.no>.sp{order:4}
+.tools.no>small{order:5}
+.tools.no:has(>.vbar)>select:first-child{order:-3;flex:0 0 auto}
+.tools.no>.vbar{order:-2;display:flex;flex-wrap:wrap;gap:8px;flex:1 1 auto}
+.tools.no:has(>.vbar)::before{content:"";order:-1;flex-basis:100%;border-top:1px solid var(--ln)}
+@media (max-width:600px){.tools.no>.btn{flex:1 1 140px}.tools.no>.sp{display:none}}
 .btn{border:0;border-radius:10px;padding:9px 16px;background:var(--pr);color:#fff;cursor:pointer;font-weight:600}
 .btn.g{background:none;border:1px solid var(--ln);color:var(--tx)}.btn.d{background:var(--dn)}
 .btn.sm{padding:5px 10px;font-size:13px}
@@ -1165,7 +1177,7 @@ const verBadge = () => { const c = VER_CLR[(verA - 1) % VER_CLR.length]; return 
 const verJenis = () => verA === 1 ? "Rancangan APBDes" : `Rancangan APBDes Ke-${verA} (Penyempurnaan)`;
 const vkv = (k, v) => v === 1 ? k : k + "_v" + v;   // kunci pengaturan (dokumen Perdes/Perkades, teks lampiran) per versi
 const vk = k => vkv(k, verA);
-const verSel = () => `<select id="vsel" style="width:auto" title="Versi rancangan APBDes" onchange="verA=+this.value;render()">${verList().map(v => `<option value="${v}" ${v === verA ? "selected" : ""}>${verName(v)}</option>`).join("")}</select><button type="button" class="btn g" onclick="buatVersi()">+ Buat rancangan ke-${Math.max(...verList()) + 1}</button>${verA > 1 ? `<button type="button" class="btn g" onclick="salinUlang()">Salin ulang dari versi lain</button><button type="button" class="btn g" style="color:var(--dn)" onclick="hapusVersi()">Hapus rancangan ini</button>` : ""}`;
+const verSel = () => `<span class="vbar"><select id="vsel" style="width:auto" title="Versi rancangan APBDes" onchange="verA=+this.value;render()">${verList().map(v => `<option value="${v}" ${v === verA ? "selected" : ""}>${verName(v)}</option>`).join("")}</select><button type="button" class="btn g" onclick="buatVersi()">+ Buat rancangan ke-${Math.max(...verList()) + 1}</button>${verA > 1 ? `<button type="button" class="btn g" onclick="salinUlang()">Salin ulang dari versi lain</button><button type="button" class="btn g" style="color:var(--dn)" onclick="hapusVersi()">Hapus rancangan ini</button>` : ""}</span>`;
 function buatVersi() {
   const nv = Math.max(...verList()) + 1;
   $("#dlg2").innerHTML = `<div class="fm" style="text-align:center;justify-items:center"><h2>Buat Rancangan Ke-${nv}?</h2><p class="mu" style="margin:0">Seluruh pendapatan, pembiayaan, belanja, serta isian Perdes, Perkades, dan lampiran dari <b>${verName(verA)}</b> tahun ${yr} akan disalin menjadi <b>${verName(nv)}</b> untuk disempurnakan. ${verName(verA)} tetap tersimpan dan bisa dibuka lagi kapan saja.</p><div class="act" style="justify-content:center"><button class="btn g" onclick="$('#dlg2').close()">Batal</button><button class="btn" onclick="$('#dlg2').close();buatVersiDo(${nv})">Ya, buat</button></div></div>`;
