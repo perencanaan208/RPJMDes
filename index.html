@@ -1692,7 +1692,19 @@ function fqGo(v) {   // pencarian nama kegiatan di RAB 2: tabel tersaring saat m
   fq = v; clearTimeout(fqT);
   fqT = setTimeout(() => { render(); const e = $("#fq"); if (e) { e.focus(); const n = e.value.length; e.setSelectionRange(n, n); } }, 250);
 }
-const fqOk = k => { const q = fq.trim().toLowerCase(); return !q || (KN[k] || "").toLowerCase().includes(q) || k.includes(q); };
+/* Pencarian RAB: nama kegiatan, sub kegiatan, dan rincian belanja; salah ketik 1 huruf tetap ketemu */
+function mirip(a, b) {   // true bila a dan b berbeda paling banyak 1 huruf (ganti, kurang, lebih, atau tertukar)
+  if (Math.abs(a.length - b.length) > 1) return false;
+  let i = 0; while (i < a.length && a[i] === b[i]) i++;
+  return a.slice(i + 1) === b.slice(i + 1) || a.slice(i + 1) === b.slice(i) || a.slice(i) === b.slice(i + 1) || (a[i] === b[i + 1] && a[i + 1] === b[i] && a.slice(i + 2) === b.slice(i + 2));
+}
+const fqOk = x => {
+  const q = fq.trim().toLowerCase(); if (!q) return true;
+  const t = [x.kodekeg, KN[x.kodekeg], x.subkeg, x.uraian].join(" ").toLowerCase();
+  if (t.includes(q)) return true;
+  const W = t.split(/[^a-z0-9]+/).filter(Boolean);
+  return q.split(/\s+/).every(k => t.includes(k) || (k.length >= 4 && !/\d/.test(k) && W.some(w => [-1, 0, 1].some(n => mirip(k, w.slice(0, k.length + n))))));
+};
 const srcSelPlain = () => `<select style="width:auto" onchange="fsrc=this.value;fdana='';render()"><option value="">Semua sumber dana</option>${SB6.map(x => `<option value="${x[0]}" ${x[0] === fsrc ? "selected" : ""}>${x[0]} - ${x[1]}</option>`).join("")}</select>`;
 // Pilihan sumber dana untuk RAB 2 dan RAK: gabungan, hanya tahun berjalan, atau hanya SiLPA (pembiayaan)
 const srcSel = dana => {
@@ -1748,7 +1760,7 @@ const warn = (t, m) => {
   $("#dlg2").showModal();
 };
 function bel() {
-  const L = BL.filter(x => inV(x) && (!fsrc || x.sumber === fsrc) && (!fdana || dOf(x) === fdana) && (!fpel || (fpel === "__kosong" ? !x.pelaksana : x.pelaksana === fpel)) && (!fbid || x.kodekeg.slice(0, 2) === fbid) && fqOk(x.kodekeg)).sort((a, b) => a.kodekeg.localeCompare(b.kodekeg));
+  const L = BL.filter(x => inV(x) && (!fsrc || x.sumber === fsrc) && (!fdana || dOf(x) === fdana) && (!fpel || (fpel === "__kosong" ? !x.pelaksana : x.pelaksana === fpel)) && (!fbid || x.kodekeg.slice(0, 2) === fbid) && fqOk(x)).sort((a, b) => a.kodekeg.localeCompare(b.kodekeg));
   const G = {}; L.forEach(x => (G[x.kodekeg] ||= []).push(x));
   const ico = (f, c, t, d) => `<button class="ib ${c}" title="${t}" aria-label="${t}" onclick="${f}"><svg viewBox="0 0 24 24"><path d="${d}"/></svg></button>`;
   const th = `<tr><th rowspan="2">KODE</th><th rowspan="2">URAIAN</th><th rowspan="2">SUMBER DANA</th><th colspan="3">ANGGARAN</th><th rowspan="2" class="no"></th></tr><tr><th>VOLUME</th><th>HARGA SATUAN</th><th>JUMLAH</th></tr>`;
@@ -1814,7 +1826,7 @@ function bel() {
   const pgt = `<div class="pvo"><table class="rt rp" style="width:100%;margin-bottom:10px"><thead><tr><th>SUMBER DANA</th><th>SUMBER ANGGARAN</th><th>PAGU ANGGARAN (Rp)</th></tr></thead><tbody>${pg.map(x => `<tr><td>${esc(x[0])} - ${esc(x[1])}</td><td>${x[2] === "SL" ? "Pembiayaan (SiLPA tahun sebelumnya)" : "Tahun berjalan"}</td><td class="n">${num(x[3])}</td></tr>`).join("")}<tr class="sm"><td colspan="2" class="n">JUMLAH PAGU ANGGARAN (Rp)</td><td class="n">${num(pagu)}</td></tr></tbody></table></div>`;
   const scr = `<div class="tw no">${pgt}<table class="rt rp"><thead>${th}</thead><tbody>${hs}</tbody></table></div>`;
   const opc = opddCard();
-  return `<div class="tools no">${yearSel()}${bidSel()}${srcSel(true)}${pelSel()}<input id="fq" type="search" autocomplete="off" value="${esc(fq)}" placeholder="Cari nama kegiatan..." oninput="fqGo(this.value)" style="width:240px;max-width:100%"><button class="btn" onclick="bEdit()">+ Tambah belanja</button><button class="btn g" onclick="cetak()">Cetak RAB</button><button class="btn g" onclick="cetak('belt')">Cetak Data (Tabel)</button><span class="sp"></span><small class="mu">Belanja tidak boleh melebihi dana tiap sumber</small></div>
+  return `<div class="tools no">${yearSel()}${bidSel()}${srcSel(true)}${pelSel()}<input id="fq" type="search" autocomplete="off" value="${esc(fq)}" placeholder="Cari kegiatan atau belanja..." oninput="fqGo(this.value)" style="width:240px;max-width:100%"><button class="btn" onclick="bEdit()">+ Tambah belanja</button><button class="btn g" onclick="cetak()">Cetak RAB</button><button class="btn g" onclick="cetak('belt')">Cetak Data (Tabel)</button><span class="sp"></span><small class="mu">Belanja tidak boleh melebihi dana tiap sumber</small></div>
   ${sum}${opc}${blocks ? scr + `<div class="pvo">${blocks}</div>` : `<div class="card empty">${fq.trim() ? "Tidak ada kegiatan yang cocok dengan pencarian: " + esc(fq) : "Belum ada belanja desa tahun ini. Klik + Tambah belanja."}</div>`}`;
 }
 const RNM = c => R5N[c] || RN[c] || ({ "5.1": "Belanja Pegawai", "5.2": "Belanja Barang dan Jasa", "5.3": "Belanja Modal", "5.4": "Belanja Tidak Terduga" })[c] || "";
