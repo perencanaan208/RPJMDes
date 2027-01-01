@@ -1123,7 +1123,7 @@ function navDraw(reveal) {   // gambar ulang menu tanpa mengembalikan posisi gul
 navDraw();
 $("#nav").onclick = e => {
   const b = e.target.closest("button"); if (!b) return; const k = b.dataset.k;
-  if (SUBMENU[k]) { const o = !sub[k]; sub = {}; sub[k] = o; navDraw(); return; }   // menu induk: buka/tutup, induk lain menutup
+  if (SUBMENU[k]) { const o = !sub[k]; sub = {}; sub[k] = o; navDraw(); if (o) { const n = $("#nav"), p = n.querySelector(`button[data-k="${k}"]`); n.scrollTo({ top: n.scrollTop + p.getBoundingClientRect().top - n.getBoundingClientRect().top - 8, behavior: "smooth" }); } return; }   // menu induk: buka/tutup, induk lain menutup
   sub = {}; Object.keys(SUBMENU).forEach(p => { if (SUBMENU[p].some(x => x[0] === k)) sub[p] = true; });   // hanya induk dari menu aktif yang tetap terbuka
   setView(k); closeSide(); render();
 };
