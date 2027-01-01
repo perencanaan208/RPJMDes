@@ -6747,5 +6747,24 @@ p{margin:2.5mm 0;text-align:justify}.ind{text-indent:12mm}.kanan{text-align:righ
 <script>
 (() => { const a = document.querySelector(".top img"), b = document.getElementById("idnLogo"); if (!a) return; const isi = () => { if (a.getAttribute("src")) { b.src = a.src; b.hidden = false; } }; isi(); new MutationObserver(isi).observe(a, { attributes: true }); })();
 </script>
+<style>
+.tgl{display:flex;justify-content:flex-end;margin:0 0 6px}
+.tgl span{font-size:13px;font-weight:600;color:var(--pr);background:var(--sf);border:1px solid var(--ln);border-radius:999px;padding:4px 12px;white-space:nowrap}
+@media print{.tgl{display:none!important}}
+</style>
+<script>
+(() => {
+  const m = document.querySelector("main");
+  const pasang = () => {
+    let d = m.querySelector(":scope > .tgl");
+    if (!d) { d = document.createElement("div"); d.className = "tgl no"; d.innerHTML = "<span></span>"; m.prepend(d); }
+    const t = "\uD83D\uDCC5 " + new Date().toLocaleDateString("id-ID", { weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: "Asia/Jakarta" });
+    if (d.firstChild.textContent !== t) d.firstChild.textContent = t;
+  };
+  new MutationObserver(pasang).observe(m, { childList: true });
+  setInterval(pasang, 60000);
+  pasang();
+})();
+</script>
 </body>
 </html>
