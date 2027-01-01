@@ -4331,8 +4331,18 @@ const scnHit = (x, q) => !q || (x.nama + " " + x.ket).toLowerCase().includes(q);
 const scnVis = id => { const q = SCN.q.trim().toLowerCase(); return scnIt(id).filter(x => (!SCN.th || x.tahun === SCN.th) && scnHit(x, q)); };
 function scnLoad() {
   if (SCN.busy) return; SCN.busy = true; SCN.err = ""; SCN.adm = ADMIN;
-  scnCall("scanList").then(r => { SCN.rows = Array.isArray(r) ? r : []; SCN.ok = true; }).catch(e => { SCN.ok = false; SCN.err = scnErr(e); }).finally(() => { SCN.busy = false; if (view === "scn") render(); });
+  // tampilkan dulu daftar terakhir yang tersimpan di perangkat admin, lalu perbarui dari server
+  let lama = null;
+  try { if (!ADMIN) localStorage.removeItem("scnCache"); else if (!SCN.ok) lama = JSON.parse(localStorage.getItem("scnCache")); } catch (e) { }
+  if (Array.isArray(lama)) { SCN.rows = lama; SCN.ok = true; if (view === "scn") setTimeout(render, 0); }
+  const awal = SCN.rows;
+  scnCall("scanList").then(r => {
+    if (SCN.rows !== awal) return;   // sudah ada perubahan yang lebih baru
+    SCN.rows = Array.isArray(r) ? r : []; SCN.ok = true;
+    if (ADMIN) try { localStorage.setItem("scnCache", JSON.stringify(SCN.rows)); } catch (e) { }
+  }).catch(e => { SCN.ok = false; SCN.err = scnErr(e); try { localStorage.removeItem("scnCache"); } catch (x) { } }).finally(() => { SCN.busy = false; if (view === "scn") render(); });
 }
+setTimeout(() => { if (ADMIN && !SCN.ok) scnLoad(); }, 4000);   // dimuat lebih awal di belakang layar
 async function scnDo(fn, msg, ...a) {
   try { scnSet(await scnCall(fn, ...a)); if (msg) toast(msg); render(); return true; } catch (e) { toast(scnErr(e)); return false; }
 }
