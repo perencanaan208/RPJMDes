@@ -5690,10 +5690,12 @@ function uslBuildEdit() {
 <script>window.__u=4;
 function uslLoad() {
   if (!ADMIN || USL.loading) return; USL.loading = true; USL.err = "";
-  uslCall("usulDusunList", [], dus => {
-    uslCall("usulList", [], list => { USL.dus = dus || []; USL.list = list || []; USL.loaded = true; USL.loading = false; uslBuildEdit(); uslDraw(); },
-      e => { USL.loading = false; USL.err = e; uslDraw(); });
-  }, e => { USL.loading = false; USL.err = e; uslDraw(); });
+  // dua data diambil bersamaan, bukan antre
+  let sisa = 2, dus, list;
+  const gagal = e => { if (!USL.loading) return; USL.loading = false; USL.err = e; uslDraw(); };
+  const beres = () => { if (--sisa || !USL.loading) return; USL.dus = dus || []; USL.list = list || []; USL.loaded = true; USL.loading = false; uslBuildEdit(); uslDraw(); };
+  uslCall("usulDusunList", [], r => { dus = r; beres(); }, gagal);
+  uslCall("usulList", [], r => { list = r; beres(); }, gagal);
 }
 function uslDraw() { const e = $("#uslB"); if (e) e.innerHTML = uslHtml(); }
 </script>
@@ -6774,6 +6776,17 @@ p{margin:2.5mm 0;text-align:justify}.ind{text-indent:12mm}.kanan{text-align:righ
   new MutationObserver(pasang).observe(m, { childList: true });
   setInterval(pasang, 60000);
   pasang();
+})();
+</script>
+<script>
+/* Setelah admin masuk, data menu lain dimuat lebih awal di belakang layar */
+(() => {
+  const tugas = [() => USL.loaded || uslLoad(), () => DH.ok || dhLoad(), () => BPJ.ok || bpjsLoad(), () => SLT.ok || siltapLoad(), () => OPS.ok || opsLoad(), () => RAK.ok || rakLoad()];
+  const tunggu = setInterval(() => {
+    if (typeof ADMIN === "undefined" || !ADMIN) return;
+    clearInterval(tunggu);
+    tugas.forEach((f, i) => setTimeout(() => { if (ADMIN) try { f(); } catch (e) { } }, i * 700));
+  }, 2000);
 })();
 </script>
 </body>
